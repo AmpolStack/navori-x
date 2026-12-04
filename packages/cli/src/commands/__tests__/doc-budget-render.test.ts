@@ -29,7 +29,7 @@ const CROSSED = /cruzó el presupuesto de arranque|crossed the startup budget/;
 function runCli(args: string[]): { status: number; combined: string } {
   const r = spawnSync("node", [CLI, ...args], {
     encoding: "utf-8",
-    env: { ...process.env, HOME: E2E_HOME, NO_COLOR: "1" },
+    env: { ...process.env, HOME: E2E_HOME, USERPROFILE: E2E_HOME, NO_COLOR: "1" },
   });
   return { status: r.status ?? -1, combined: (r.stdout ?? "") + (r.stderr ?? "") };
 }

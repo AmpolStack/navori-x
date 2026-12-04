@@ -76,7 +76,13 @@ export async function runCliInProcess(
 
   try {
     if (options.cwd !== undefined) process.chdir(options.cwd);
-    Object.assign(process.env, { NO_COLOR: "1", ...options.env });
+    const overrides: Record<string, string> = { NO_COLOR: "1", ...options.env };
+    // Node resolves `os.homedir()` from USERPROFILE on Windows, so a HOME-only override would
+    // keep writing CLI state outside the sandbox the caller asked for.
+    if (overrides.HOME !== undefined && overrides.USERPROFILE === undefined) {
+      overrides.USERPROFILE = overrides.HOME;
+    }
+    Object.assign(process.env, overrides);
     process.exitCode = undefined;
     process.exit = ((code?: number | string | null) => {
       const status = Number(code ?? process.exitCode ?? 0);

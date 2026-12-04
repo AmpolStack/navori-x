@@ -50,7 +50,7 @@ interface RunResult {
 function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}): RunResult {
   const r = spawnSync(process.execPath, [command, ...args], {
     encoding: "utf-8",
-    env: { ...process.env, HOME: E2E_HOME, NO_COLOR: "1", ...env },
+    env: { ...process.env, HOME: E2E_HOME, USERPROFILE: E2E_HOME, NO_COLOR: "1", ...env },
   });
   return {
     status: r.status ?? -1,

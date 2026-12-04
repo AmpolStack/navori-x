@@ -35,7 +35,13 @@ interface CliResult {
 function run(args: string[]): CliResult {
   const r = spawnSync("node", [CLI, ...args], {
     encoding: "utf-8",
-    env: { ...process.env, HOME: E2E_HOME, NO_COLOR: "1", NAVORI_BACKUP_ROOT: BACKUP_ROOT },
+    env: {
+      ...process.env,
+      HOME: E2E_HOME,
+      USERPROFILE: E2E_HOME,
+      NO_COLOR: "1",
+      NAVORI_BACKUP_ROOT: BACKUP_ROOT,
+    },
   });
   const stdout = r.stdout ?? "";
   const stderr = r.stderr ?? "";

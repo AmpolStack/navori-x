@@ -10,7 +10,7 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { basename, join, resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -27,6 +27,9 @@ const CLI = resolve(__dirname, "..", "..", "dist", "index.js");
  * self-registering into ~/.navori/registry.json can never pollute the real one
  * (the dev's or CI's). Tests that need to inspect the registry pass their own
  * HOME override; the rest just inherit this isolated sandbox.
+ *
+ * `USERPROFILE` mirrors the override because Node's `os.homedir()` reads it on
+ * Windows: a HOME-only override would still write to the guarded temp home.
  */
 const E2E_HOME = mkdtempSync(join(tmpdir(), "navori-e2e-home-"));
 afterAll(() => {
@@ -46,9 +49,17 @@ interface CliResult {
  * update-notice entry. Everything else goes through {@link runCli} (spec 0055 R17).
  */
 function runSpawned(args: string[], envOverrides: Record<string, string> = {}): CliResult {
+  // `USERPROFILE` follows HOME because Node resolves `os.homedir()` from it on Windows.
+  const home = envOverrides.HOME ?? E2E_HOME;
   const r = spawnSync("node", [CLI, ...args], {
     encoding: "utf-8",
-    env: { ...process.env, HOME: E2E_HOME, NO_COLOR: "1", ...envOverrides },
+    env: {
+      ...process.env,
+      HOME: home,
+      USERPROFILE: home,
+      NO_COLOR: "1",
+      ...envOverrides,
+    },
   });
   return {
     status: r.status ?? -1,
@@ -105,7 +116,7 @@ describe("CLI e2e — happy paths", () => {
     expect(existsSync(configPath)).toBe(true);
 
     const config = JSON.parse(readFileSync(configPath, "utf-8"));
-    expect(config.name).toBe(repo.split("/").pop()?.toLowerCase());
+    expect(config.name).toBe(basename(repo).toLowerCase());
     expect(config.engines).toEqual(["claude"]);
     expect(config.language).toBe("es");
     expect(config.plugins?.engram?.enabled).toBe(true);
@@ -770,7 +781,7 @@ describe("CLI e2e — happy paths", () => {
 
     const parsed = JSON.parse(r.stdout);
     expect(parsed.ok).toBe(true);
-    expect(parsed.config.name).toBe(repo.split("/").pop()?.toLowerCase());
+    expect(parsed.config.name).toBe(basename(repo).toLowerCase());
     // The core managed blocks injected into CLAUDE.md by --recommended:
     // orquestacion (rol del orquestador), idioma-rol, formato-respuesta,
     // tipado-fuerte, operaciones-seguras, arranque-sesion,
@@ -2113,7 +2124,7 @@ describe("CLI e2e — global registry + render --all", () => {
 
     // --verbose lists the actual file path.
     const verbose = await runCli(["render", "--all", "--verbose"], { HOME: fakeHome });
-    expect(verbose.combined).toMatch(/\.claude\/agents\/orchestrator\.md/);
+    expect(verbose.combined).toMatch(/\.claude[\\/]agents[\\/]orchestrator\.md/);
   });
 });
 

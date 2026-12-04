@@ -52,7 +52,7 @@ interface CliResult {
 function runCli(args: string[], pathOverride: string): CliResult {
   const r = spawnSync("node", [CLI, ...args], {
     encoding: "utf-8",
-    env: { HOME: E2E_HOME, NO_COLOR: "1", PATH: pathOverride },
+    env: { HOME: E2E_HOME, USERPROFILE: E2E_HOME, NO_COLOR: "1", PATH: pathOverride },
   });
   return {
     status: r.status ?? -1,
