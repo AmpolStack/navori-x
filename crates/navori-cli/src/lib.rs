@@ -318,6 +318,14 @@ pub fn dispatch<'m>(
     Some((native, entry))
 }
 
+/// Process entry point shared by the `navori-rust` and `navx` binaries: reads argv, skips the
+/// program name and runs the CLI.
+#[must_use]
+pub fn main_entry() -> ExitCode {
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    run(&args)
+}
+
 /// Entry point shared by the binary and the tests.
 #[must_use]
 pub fn run(args: &[OsString]) -> ExitCode {
