@@ -16,7 +16,8 @@ export const FDS_PER_WORKER = 64;
 /** Reads the soft fd limit once via a shell; `unlimited` and failures yield `Infinity`. */
 export function readUlimit(): number {
   const result = spawnSync("sh", ["-c", "ulimit -n"], { encoding: "utf8" });
-  const value = Number.parseInt(result.stdout.trim(), 10);
+  // Windows has no `sh`: stdout is null and the fd limit is not bounded.
+  const value = Number.parseInt((result.stdout ?? "").trim(), 10);
   return result.status === 0 && Number.isFinite(value) && value > 0 ? value : Number.POSITIVE_INFINITY;
 }
 

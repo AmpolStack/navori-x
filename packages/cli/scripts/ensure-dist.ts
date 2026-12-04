@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -65,10 +65,39 @@ function sha256(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
+interface BunRunResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Normalizes the spawn result so call sites do not depend on the encoding overload. */
+function toBunRun(result: {
+  status: number | null;
+  stdout?: string | Buffer | null;
+  stderr?: string | Buffer | null;
+}): BunRunResult {
+  return {
+    status: result.status,
+    stdout: typeof result.stdout === "string" ? result.stdout : "",
+    stderr: typeof result.stderr === "string" ? result.stderr : "",
+  };
+}
+
+/**
+ * npm installs bun as a `bun.cmd` shim on Windows, which Node cannot spawn without a shell.
+ * The arguments are fixed literals, never user input, so the composed command is safe.
+ */
+function runBun(args: string[], options: SpawnSyncOptions): BunRunResult {
+  if (process.platform !== "win32") return toBunRun(spawnSync("bun", args, options));
+  // ast-grep-ignore: no-shell-exec
+  return toBunRun(spawnSync(`bun ${args.join(" ")}`, { ...options, shell: true }));
+}
+
 function toolVersions(packageRoot: string, repoRoot: string): string {
   // Spawned, not `process.version`: bun reports a Node-compat version that differs from real node,
   // and the fingerprint must be identical whichever runtime computes it (vitest vs bun).
-  const bun = spawnSync("bun", ["--version"], { encoding: "utf8" });
+  const bun = runBun(["--version"], { encoding: "utf8" });
   const node = spawnSync("node", ["--version"], { encoding: "utf8" });
   const declared = (() => {
     try {
@@ -90,7 +119,11 @@ function toolVersions(packageRoot: string, repoRoot: string): string {
       return [];
     }
   });
-  return [`bun=${bun.stdout.trim() || "unknown"}`, `node=${node.stdout.trim() || "unknown"}`, `tsdown=${declared}@${installed[0] ?? "none"}`].join(";");
+  return [
+    `bun=${(bun.stdout ?? "").trim() || "unknown"}`,
+    `node=${(node.stdout ?? "").trim() || "unknown"}`,
+    `tsdown=${declared}@${installed[0] ?? "none"}`,
+  ].join(";");
 }
 
 function listDirFiles(dir: string, pattern: RegExp): string[] {
@@ -153,7 +186,7 @@ export function computeFingerprint(packageRoot: string, versions?: string): stri
 }
 
 function defaultBuild(packageRoot: string): BuildOutcome {
-  const result = spawnSync("bun", ["run", "build"], {
+  const result = runBun(["run", "build"], {
     cwd: packageRoot,
     // Piped so a green build adds nothing to the caller's log; shown only on failure.
     stdio: "pipe",
