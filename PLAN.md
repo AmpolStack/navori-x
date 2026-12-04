@@ -1,0 +1,192 @@
+# PLAN — navori-x (`navx`)
+
+- **Base:** `UlisesCm/navori-harness` tag `v0.13.0` (commit `90fe7994`).
+- **Estado:** Fase 0 en curso.
+- **Convención:** un commit por tarea, Conventional Commits (`conventional-es`).
+- **Referencias:** `MEMORY.md` (estado), `FORK.md` (delta y rebase).
+
+---
+
+## Invariantes
+
+1. No se reescribe la lógica de managed blocks, markers ni el commit atómico.
+2. **Rust-first:** los engines nuevos se implementan en `crates/navori-core/src/render/`.
+3. El TS congelado solo recibe ids, schema y UX (`init`, `add`, `configure`).
+4. Engram nunca se escribe automáticamente; solo `navx memory promote`.
+5. Los engines nuevos se excluyen del oráculo TS↔Rust de forma explícita y documentada.
+6. Cada commit deja build, typecheck y tests de la zona en verde.
+
+---
+
+## Fase 0 — Bootstrap
+
+- [x] **T0.1 Repo y base**
+  - Clonar `v0.13.0`, remoto `upstream`, rama `feat/navx`.
+  - Criterio: `git log -1` en `v0.13.0`; el plan fundacional queda como untracked.
+  - Commit: `chore: fijar base navori v0.13.0`
+
+- [x] **T0.2 Toolchain**
+  - Rust `1.99.1` (rustup, `rustfmt` + `clippy`) y `bun@1.4.4`.
+  - Criterio: `rustc --version` y `bun --version` correctos.
+  - Commit: `chore: documentar toolchain de desarrollo`
+
+- [ ] **T0.3 Baseline verde**
+  - `bun install`, `cargo build`, `cargo test --workspace --locked`, `bun run typecheck`, `bun run test`.
+  - Criterio: baseline registrado en `MEMORY.md` con versiones y resultado.
+  - Commit: `chore: registrar baseline de build y tests`
+
+- [x] **T0.4 Persistencia**
+  - `MEMORY.md`, `PLAN.md`, `FORK.md`.
+  - Criterio: los tres existen y se enlazan entre sí.
+  - Commit: `docs: añadir memoria, plan y guía del fork`
+
+- [ ] **T0.5 Identidad `navx`**
+  - `crates/navori-cli`: nuevo bin `src/bin/navx.rs`; se conserva `navori-rust` como nombre interno (lo invocan la delegación TS y los hooks).
+  - `packages/cli/package.json`: añadir el bin `navx` junto al `navori` existente.
+  - Criterio: `cargo run -p navori-cli --bin navx -- --version` responde; `bunx navx --version` responde; typecheck verde.
+  - Commit: `feat: exponer el binario navx`
+  - **Decisión de alcance:** el renombrado del paquete npm a `@navori-x/cli` y de los bins de `packaging/npm` se difiere a T0.7. Toca `build.rs`, el tarball legacy, `dist-assemble` y ~50 referencias; hacerlo antes del baseline multiplica el riesgo sin aportar valor local. La identidad de usuario (`navx`) queda cubierta aquí.
+
+- [ ] **T0.7 Renombrado de distribución (diferido)**
+  - `dist-assemble.mjs` (`mainManifest` → `@navori-x/cli`, bins `navx*`), `packaging/npm/{bin,lib}` y `build.rs`.
+  - Criterio: `npm pack` del artefacto produce `@navori-x/cli` con bin `navx` y el postinstall enlaza el binario.
+  - Commit: `feat: publicar el fork como @navori-x/cli`
+
+- [ ] **T0.6 Guardia de no-colisión**
+  - Test que falla si se reintroduce el nombre oficial o se pisan bins de `navori`.
+  - Criterio: test rojo con la regresión.
+  - Commit: `test: impedir colisión con el binario navori`
+
+---
+
+## Fase 1 — Engine OpenCode
+
+- [ ] **T1.1 Registrar el id**
+  - `ENGINES` en `packages/cli/src/lib/config/schema.ts`.
+  - `ENGINE_OPTIONS` en `packages/cli/src/commands/init.ts`.
+  - `packages/cli/src/engines/shared/engine-capabilities.ts`.
+  - Lista válida y normalización en `crates/navori-core/src/config.rs`.
+  - Criterio: `navx init --engines opencode` valida.
+  - Commit: `feat(config): registrar el engine opencode`
+
+- [ ] **T1.2 Plan del engine en Rust**
+  - Nuevo `crates/navori-core/src/render/opencode.rs`.
+  - Reutilizar `harness_plan`, `managed_file` y `frontmatter`.
+  - Salidas: `.opencode/skills/<id>/SKILL.md`, `.opencode/agents/<id>.md`, `.opencode/commands/<id>.md`.
+  - Criterio: test unitario del plan sin escribir en disco.
+  - Commit: `feat(render): planificar archivos de opencode`
+
+- [ ] **T1.3 Dispatch y reporte**
+  - `render/mod.rs`, `render/command.rs` (`ExtraEngine`), `render/report.rs`.
+  - Criterio: `navx render` lista los archivos sin escribir.
+  - Commit: `feat(render): despachar el engine opencode`
+
+- [ ] **T1.4 Condiciones y puerta nativa**
+  - `render/plan.rs` y `crates/navori-cli/src/render.rs` / `scripts/js/rust-areas.mjs`.
+  - Criterio: con `engines: ["opencode"]`, el render corre nativo.
+  - Commit: `feat(render): habilitar la ruta nativa de opencode`
+
+- [ ] **T1.5 Escritura, drift y backups**
+  - `--apply` atómico, backups, `doctor` y huérfanos.
+  - Criterio: doble `render --apply` idempotente; `doctor` sin drift.
+  - Commit: `feat(doctor): reconocer los archivos de opencode`
+
+- [ ] **T1.6 Golden y exclusión del oráculo**
+  - Caso en golden render tree y exclusión documentada en el oráculo.
+  - Criterio: golden verde; el oráculo no falla por OpenCode.
+  - Commit: `test: cubrir opencode y excluirlo del oráculo TS`
+
+---
+
+## Fase 2 — `npx-skills` y `skillGroups`
+
+- [ ] **T2.1 Plugin `npx-skills`**
+  - `packages/plugins/npx-skills/{plugin.json,package.json}`.
+  - `externalTool`: `npx`, Node `>= 22.20`, instalación documentada.
+  - Criterio: `navx add npx-skills` registra el plugin y avisa si falta Node.
+  - Commit: `feat(plugins): añadir el plugin npx-skills`
+
+- [ ] **T2.2 Schema `skillGroups`**
+  - TS `schema.ts` y Rust `config.rs`; compatible con configs antiguas.
+  - Criterio: casos válidos e inválidos cubiertos en ambos lados.
+  - Commit: `feat(config): añadir grupos de skills`
+
+- [ ] **T2.3 Resolución de grupos**
+  - Resolver `source`, validar y fijar `ref`; materializar en `.agents/skills/`.
+  - Criterio: el grupo `backend` materializa solo sus skills.
+  - Commit: `feat(skills): resolver grupos externos`
+
+- [ ] **T2.4 Comando `add group:<id>`**
+  - Extender `packages/cli/src/commands/add.ts` con `group:<id>` y `--engine`.
+  - Invocar `npx skills add` sin shell injection.
+  - Criterio: comando no interactivo y repetible.
+  - Commit: `feat(cli): materializar grupos de skills`
+
+- [ ] **T2.5 Seguridad y límites**
+  - Path traversal, repo sin skills, versión de Node, `ref` inmutable, fallo de red.
+  - Commit: `test(skills): cubrir riesgos de grupos externos`
+
+---
+
+## Fase 3 — Grok Build y Antigravity
+
+- [ ] **T3.1 Spike de formatos**
+  - Documentar Grok Build y Antigravity con fuentes.
+  - Criterio: `docs/grok.md` y `docs/antigravity.md`.
+  - Commit: `docs: documentar formatos de grok y antigravity`
+
+- [ ] **T3.2 Engine `grok`**
+  - Nuevo `render/grok.rs`; registrar en TS + Rust; no tocar `cursor`.
+  - Criterio: `engines: ["grok"]` genera lo acordado; `cursor` sigue igual.
+  - Commit: `feat(render): añadir el engine grok`
+
+- [ ] **T3.3 Engine `antigravity`**
+  - Nuevo `render/antigravity.rs`: `.agents/rules/*.md`, `.agents/skills/<id>/SKILL.md`, `.agents/mcp_config.json`.
+  - Commit: `feat(render): añadir el engine antigravity`
+
+- [ ] **T3.4 Verificación cruzada**
+  - `render`, `doctor` y golden para ambos engines.
+  - Commit: `test: verificar grok y antigravity`
+
+---
+
+## Fase 4 — Memoria gobernada (extensión)
+
+- [ ] **T4.1 Auditar la write-gate**
+  - Revisar `engram-write-guard.sh` y `engram-grant-policy.ts`.
+  - Criterio: `docs/memory-governance.md` con la matriz rol→herramienta.
+  - Commit: `docs: documentar la write-gate de engram`
+
+- [ ] **T4.2 Journal efímero**
+  - `.navori/state/memory/journal.md` ignorado por git.
+  - Commit: `feat(memory): añadir journal efímero`
+
+- [ ] **T4.3 `navx memory promote`**
+  - `crates/navori-cli/src/memory.rs` + `commands.rs` / `parser.rs`.
+  - Dry-run por defecto; `--apply` con confirmación; nunca desde hooks.
+  - Commit: `feat(cli): añadir memory promote con write-gate`
+
+- [ ] **T4.4 Tests de no-escritura**
+  - Falla si `render`, `sync` o un hook intentan escribir en Engram.
+  - Commit: `test(memory): impedir escrituras automáticas`
+
+---
+
+## Validación por fase
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+bun run typecheck
+bun run test
+bun run check:render
+```
+
+## Riesgos abiertos
+
+1. **Grok Build:** formato no documentado en el repo; T3.1 bloqueante.
+2. **Node 26:** el monorepo exige `>=26`; Node local es `24.23.0`.
+3. **`render --engine`:** no existe upstream; decidir flag o render por config.
+4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins.
+5. **Oráculo:** la exclusión de los engines nuevos debe quedar explícita.
