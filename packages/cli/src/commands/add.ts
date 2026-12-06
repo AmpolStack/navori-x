@@ -245,7 +245,7 @@ export const addCommand = defineCommand({
     plugin: {
       type: "positional",
       description:
-        "Plugin id to add (e.g. engram) or a skill group (group:backend). Omit with --suggest.",
+        "Plugin id to add (e.g. engram) or a group (group:backend). Omit with --suggest.",
       required: false,
     },
     suggest: {
@@ -266,12 +266,12 @@ export const addCommand = defineCommand({
     },
     engine: {
       type: "string",
-      description: "Engine whose render conditions apply to a skill group (default: opencode)",
+      description: "Engine whose render conditions apply to a group (default: opencode)",
     },
     target: {
       type: "string",
       description:
-        "Comma-separated engine roots for the materialized skills (claude, opencode, grok, antigravity...); omitted keeps .agents/skills",
+        "Comma-separated engine roots for the materialized assets (claude, opencode, grok, antigravity...); omitted keeps .agents roots",
     },
     hooks: {
       type: "boolean",
@@ -479,7 +479,7 @@ export const addCommand = defineCommand({
       }
 
       const groupId = sourceSlug(link);
-      const groups = config.skillGroups ?? {};
+      const groups = config.groups ?? {};
       const group = {
         source: link,
         ref: catalog.ref,
@@ -490,7 +490,7 @@ export const addCommand = defineCommand({
         mcp,
         ...(targets.length > 0 ? { targets } : {}),
       };
-      const nextConfig = { ...config, skillGroups: { ...groups, [groupId]: group } };
+      const nextConfig = { ...config, groups: { ...groups, [groupId]: group } };
       writeConfig(configPath, nextConfig);
 
       try {
@@ -516,7 +516,7 @@ export const addCommand = defineCommand({
     if (pluginId.startsWith("group:")) {
       const groupId = pluginId.slice("group:".length);
       const config = readConfig(configPath);
-      const groups = config.skillGroups ?? {};
+      const groups = config.groups ?? {};
       const group = groups[groupId];
       if (!group) {
         p.cancel(ta.groupMissing(groupId, Object.keys(groups).join(", ") || ta.none));
@@ -543,7 +543,7 @@ export const addCommand = defineCommand({
           targets === undefined || targets.length === 0 ? undefined : targets,
         );
         if (result.ref !== group.ref) {
-          config.skillGroups = { ...groups, [groupId]: { ...group, ref: result.ref } };
+          config.groups = { ...groups, [groupId]: { ...group, ref: result.ref } };
           writeConfig(configPath, config);
         }
         p.log.success(ta.groupMaterialized(groupId, result.ref, String(result.written.length)));

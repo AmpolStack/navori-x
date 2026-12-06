@@ -305,6 +305,8 @@ export const CONFIG_KEY_RULE: ConfigObjectRule = {
     "progress",
     "project",
     "monorepo",
+    "groups",
+    "skillGroups",
   ],
   children: {
     qualityGate: QUALITY_GATE_RULE,

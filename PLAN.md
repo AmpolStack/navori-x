@@ -227,7 +227,7 @@
 ## Fase 5 — Fuentes externas
 
 - [x] **T5.1 Roots por proveedor y destino** (`b6c44498`)
-  - `skillGroups` busca el layout neutral `skills/` y después `.claude/skills`, `.agents/skills`,
+  - `groups` busca el layout neutral `skills/` y después `.claude/skills`, `.agents/skills`,
     `.opencode/skills`, `.grok/skills` y `.cursor/skills`.
   - `targets` en el grupo o `navx add group:<id> --target <engines>` elige el root destino
     (`.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills`, `.cursor/skills`).
@@ -238,7 +238,7 @@
   - `navx add source <link>` clona, cataloga skills/agents/commands/hooks/MCP y permite elegir
     skills y roots destino.
   - `--yes` importa todas las skills; `--engine`/`--target` fijan los roots. Persiste el grupo en
-    `skillGroups` con el `ref` resuelto.
+    `groups` con el `ref` resuelto.
   - Agentes/comandos/hooks/MCP se listan, pero todavía no se importan.
   - Commit: `feat(skills): explorar una fuente con add source`
 
@@ -262,6 +262,12 @@
     `.agents/mcp_config.json` (Antigravity); Codex/OpenCode/Pi se omiten con aviso.
   - Sin las banderas, hooks y MCP solo se listan.
   - Commit: `feat(sources): importar hooks y MCP con opt-in`
+
+- [x] **T5.6 Renombrar `skillGroups` a `groups`** (`pendiente`)
+  - `groups` es el nombre canónico del config; `skillGroups` sigue leyéndose como alias
+    deprecado y se reescribe como `groups` al guardar.
+  - Schema TS/Rust, sitio, `add group`, `add source`, docs y tests alineados.
+  - Commit: `refactor(config): renombrar skillGroups a groups`
 
 ---
 

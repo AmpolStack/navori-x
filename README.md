@@ -30,7 +30,7 @@ navx init --full
 
 `--recommended` runs the complete harness with software you already have (Engram is always active; `+gh` is enabled when the repository has a GitHub remote) and never installs anything. `--full` adds external providers (you must install their binaries; CodeGraph is opt-in), a strict policy (`posture`/`reviewRigor`/`testsForNewCode`), a required monorepo scan, and a required pre-commit hook.
 
-> 📦 npm: [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 🧬 original: [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) · 📘 guía de uso: [`docs/navx-guide.md`](./docs/navx-guide.md) · 📖 CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
+> 📦 npm: [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 🧬 original: [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) · 📘 guía: [`docs/navx-guide.md`](./docs/navx-guide.md) · 📚 comandos: [`docs/commands.md`](./docs/commands.md) · 📖 CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
 
 > **Command name:** examples below that say `navori ...` are `navx ...` in this fork. The frozen
 > TypeScript CLI keeps the internal `navori` name, so it still recognizes its own version and
@@ -41,7 +41,7 @@ navx init --full
 | Area | Addition |
 |---|---|
 | Engines | Native Rust adapters for **OpenCode** (`.opencode/`), **Grok Build** (`.grok/`), and **Google Antigravity** (`.agents/`), alongside the original Claude/Codex/Pi/prose targets. |
-| External sources | `skillGroups` + `navx add group:<id>` / `navx add source <link>` discover provider roots (`.claude`, `.opencode`, `.grok`, `.agents`), let you choose **skills, agents, commands**, and opt into **hooks/MCP**, keeping a pinned `ref`. |
+| External sources | `groups` + `navx add group:<id>` / `navx add source <link>` discover provider roots (`.claude`, `.opencode`, `.grok`, `.agents`), let you choose **skills, agents, commands**, and opt into **hooks/MCP**, keeping a pinned `ref`. |
 | Plugin | `npx-skills` registers the external `npx` tool and its install docs. |
 | Memory | An ephemeral journal at `.navori/state/memory/journal.md` plus `navx memory promote` (dry run by default, `--apply --yes` to write to Engram). |
 | Distribution | `@navori-x/cli` with the `navx`, `navx-native-hook`, and `navx-rust` bins; platform packages `@navori-x/cli-<os>-<cpu>`; frozen TypeScript as `@navori-x/legacy`. |
@@ -117,7 +117,7 @@ With `harness.planTiers: true`, a `PreToolUse` hook (`navori plan gate`) denies 
 | `registry` | Global registry of your Navori repositories (`ls` / `scan <dir>` / `add` / `remove` / `prune`). `init` and `refresh` register repositories automatically; `scan` adds existing ones. |
 | `sync` | Refreshes all configured engines with conflict resolution and backups. |
 | `add` / `remove` / `configure` | Enables a plugin / disables it and cleans up its blocks and scripts / adjusts a config section without re-init. `configure migrate` renames retired keys that prevent the config from loading (`--all` applies to the whole registry). |
-| `add group:<id>` | Materializes the `skillGroups` entry from its pinned Git source into the configured engine's skill root. |
+| `add group:<id>` | Materializes the `groups` entry from its pinned Git source into the configured engine's asset roots. |
 | `memory promote` | Lists the ephemeral memory journal; `--apply --yes` promotes each candidate to Engram. Never runs from a hook. |
 | `doctor` / `status` / `audit` | Audits config and drift, and reports external tool versions (informational; does not affect `--strict`) / quick snapshot / measures how the harness was used in your sessions (results, availability windows, snapshot comparison). |
 | `sync` (per file) | In addition to blocks, offers interactive per-file replacement for unmarked files (`--accept-new-files` accepts them all at once). |

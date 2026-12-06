@@ -23,7 +23,7 @@ import {
 import { createTmpDir, writeFileAtomic } from "../primitives/atomic.ts";
 import { readCliVersion } from "../render/bundled-assets.ts";
 
-/** One `skillGroups.<id>` entry. */
+/** One `groups.<id>` entry. */
 export interface SkillGroupSpec {
   source: string;
   skills?: string[];
@@ -554,7 +554,7 @@ export function sourceSlug(link: string): string {
 }
 
 /**
- * Resolve a `skillGroups` entry at `group.ref` (or `HEAD`), materialize only its listed skills
+ * Resolve a `groups` entry at `group.ref` (or `HEAD`), materialize only its listed skills
  * into the selected engine roots, and return the pinned commit.
  *
  * Source discovery scans the neutral `skills/` layout first, then `.claude/skills`,

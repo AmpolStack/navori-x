@@ -968,6 +968,29 @@ mod schema {
         record(value, skill_group_name, skill_group)
     }
 
+    /// Rename the deprecated `skillGroups` key to `groups` before validation, keeping position.
+    fn normalize_groups(value: &JsValue) -> JsValue {
+        let JsValue::Object(object) = value else {
+            return value.clone();
+        };
+        if object.get("skillGroups").is_none() {
+            return value.clone();
+        }
+        let has_groups = object.get("groups").is_some();
+        let legacy = object.get("skillGroups").cloned();
+        let mut out = JsObject::new();
+        for (key, item) in object.entries() {
+            if key.is("skillGroups") {
+                if !has_groups && let Some(legacy) = &legacy {
+                    out.insert("groups", legacy.clone());
+                }
+                continue;
+            }
+            out.insert(key.clone(), item.clone());
+        }
+        JsValue::Object(out)
+    }
+
     fn deliveries(value: &JsValue) -> Parsed {
         Ok(Shape::new(value)?
             .optional("splitMinTasks", |v| safe_integer_at_least(v, 1.0))?
@@ -1229,7 +1252,8 @@ mod schema {
 
     /// `NavoriConfigSchema.safeParse(raw).data`.
     pub(super) fn navori_config(raw: &JsValue) -> Parsed {
-        Ok(Shape::new(raw)?
+        let normalized = normalize_groups(raw);
+        Ok(Shape::new(&normalized)?
             .optional("$schema", string)?
             .required("name", kebab)?
             .defaulted("version", JsValue::string("1.0.0"), string)?
@@ -1268,7 +1292,7 @@ mod schema {
             .optional("progress", progress)?
             .optional("project", project)?
             .optional("monorepo", monorepo)?
-            .optional("skillGroups", skill_groups)?
+            .optional("groups", skill_groups)?
             .passthrough())
     }
 
@@ -1289,28 +1313,35 @@ mod tests {
         let parsed = read(minimal).map_err(|error| format!("{error:?}"))?;
         assert!(parsed.warnings.is_empty());
 
-        let valid = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["api-design"],"agents":["reviewer"],"commands":["plan"],"targets":["opencode","grok"],"ref":"v1"}}}"#;
+        let valid = br#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"source":"github:acme/skills","skills":["api-design"],"agents":["reviewer"],"commands":["plan"],"targets":["opencode","grok"],"ref":"v1"}}}"#;
         let parsed = read(valid).map_err(|error| format!("{error:?}"))?;
         let text = parsed.data.stringify(Some(0)).ok_or("unstringifiable")?;
-        assert!(text.contains("\"skillGroups\""));
+        assert!(text.contains("\"groups\""));
+        assert!(!text.contains("\"skillGroups\""));
         assert!(text.contains("\"agents\""));
         assert!(text.contains("\"commands\""));
         assert!(text.contains("\"targets\""));
         assert!(text.contains("\"ref\""));
 
-        let agents_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"agents":{"source":"github:acme/skills","agents":["reviewer"]}}}"#;
+        let legacy = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["api-design"]}}}"#;
+        let parsed = read(legacy).map_err(|error| format!("{error:?}"))?;
+        let text = parsed.data.stringify(Some(0)).ok_or("unstringifiable")?;
+        assert!(text.contains("\"groups\""));
+        assert!(!text.contains("\"skillGroups\""));
+
+        let agents_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"agents":{"source":"github:acme/skills","agents":["reviewer"]}}}"#;
         assert!(read(agents_only).is_ok());
 
-        let extras_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"hooks":{"source":"github:acme/hooks","hooks":["guard"]},"mcp":{"source":"github:acme/mcp","mcp":["demo"]}}}"#;
+        let extras_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"hooks":{"source":"github:acme/hooks","hooks":["guard"]},"mcp":{"source":"github:acme/mcp","mcp":["demo"]}}}"#;
         assert!(read(extras_only).is_ok());
 
         for invalid in [
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":[]}}}"#,
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","agents":[],"commands":[]}}}"#,
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["a"],"targets":[]}}}"#,
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"","skills":["a"]}}}"#,
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"Back End":{"source":"github:acme/skills","skills":["a"]}}}"#,
-            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"skills":["a"]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"source":"github:acme/skills","skills":[]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"source":"github:acme/skills","agents":[],"commands":[]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"source":"github:acme/skills","skills":["a"],"targets":[]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"source":"","skills":["a"]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"Back End":{"source":"github:acme/skills","skills":["a"]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"groups":{"backend":{"skills":["a"]}}}"#,
         ] {
             assert!(read(invalid.as_bytes()).is_err(), "{invalid}");
         }

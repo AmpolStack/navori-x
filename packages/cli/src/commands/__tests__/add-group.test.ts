@@ -55,7 +55,7 @@ describe("add group:<id>", () => {
       name: "demo",
       preset: "custom",
       engines: ["claude"],
-      skillGroups: {
+      groups: {
         backend: { source: localSourceUrl(repo), skills: ["api-design"] },
       },
     });
@@ -66,7 +66,7 @@ describe("add group:<id>", () => {
 
     expect(existsSync(join(cwd, ".agents/skills/api-design/SKILL.md"))).toBe(true);
     expect(existsSync(join(cwd, ".agents/skills/other"))).toBe(false);
-    expect(readConfig(join(cwd, "navori.config.json")).skillGroups?.backend?.ref).toBe(sha);
+    expect(readConfig(join(cwd, "navori.config.json")).groups?.backend?.ref).toBe(sha);
     expect(readFileSync(join(cwd, ".agents/skills/api-design/SKILL.md"), "utf8")).toContain(
       "api-design body.",
     );
@@ -97,7 +97,7 @@ describe("add group:<id>", () => {
       name: "demo",
       preset: "custom",
       engines: ["opencode"],
-      skillGroups: {
+      groups: {
         backend: {
           source: localSourceUrl(repo),
           skills: ["api-design"],
@@ -159,7 +159,7 @@ describe("add group:<id>", () => {
       "mode: subagent",
     );
     expect(readFileSync(join(cwd, ".opencode/commands/plan.md"), "utf8")).toContain("Plan body.");
-    expect(readConfig(join(cwd, "navori.config.json")).skillGroups?.[groupId]).toMatchObject({
+    expect(readConfig(join(cwd, "navori.config.json")).groups?.[groupId]).toMatchObject({
       source: localSourceUrl(repo),
       ref: sha,
       skills: ["api-design"],

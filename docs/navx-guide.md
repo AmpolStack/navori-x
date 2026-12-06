@@ -224,9 +224,8 @@ navx codex trust             # solo si usás Codex
 
 ## 6. Fuentes externas: importar skills, agentes y comandos
 
-`skillGroups` registra un repositorio Git como fuente y materializa solo los assets que listes:
-skills, agentes y comandos. Hooks y MCP se detectan por `add source`, pero no se importan todavía:
-requieren opt-in explícito (T5.5).
+`groups` registra un repositorio Git como fuente y materializa solo los assets que listes: skills,
+agentes, comandos, hooks y MCP (estos dos con opt-in).
 
 ### Configuración
 
@@ -234,7 +233,7 @@ En `navori.config.json`:
 
 ```json
 {
-  "skillGroups": {
+  "groups": {
     "backend": {
       "source": "github:acme/agent-skills",
       "ref": "v1.2.0",
@@ -294,7 +293,7 @@ El comando:
 4. rechaza symlinks y rutas inseguras;
 5. envuelve cada archivo en un bloque gestionado;
 6. adapta el frontmatter de los agentes al engine destino;
-7. persiste el SHA en `skillGroups.backend.ref`.
+7. persiste el SHA en `groups.backend.ref`.
 
 ### Explorar una fuente antes de importar
 
@@ -315,7 +314,7 @@ Catálogo: 4 skill(s), 2 agente(s), 3 comando(s), 1 hook(s), 1 MCP
   como destino.
 - `--hooks` y `--mcp` habilitan esos dos grupos; sin las banderas solo se listan.
 - `--engine` o `--target` fuerzan los roots destino.
-- Guarda el grupo en `skillGroups` con el `ref` resuelto y materializa los assets.
+- Guarda el grupo en `groups` con el `ref` resuelto y materializa los assets.
 
 Ejemplo:
 
@@ -348,7 +347,7 @@ Para skills locales del proyecto, en cambio, usá `project.localSkills` y
 ## 7. Plugin `npx-skills`
 
 `npx-skills` registra el uso de `npx` y sus instrucciones de instalación. No es un importador de
-repos; para importar skills usá `skillGroups`.
+repos; para importar skills usá `groups`.
 
 ```bash
 navx add npx-skills
@@ -407,7 +406,7 @@ Matriz de permisos y límites: [memoria gobernada](./memory-governance.md).
     "criticalPaths": ["src/core/"],
     "localSkills": ["mi-skill"]
   },
-  "skillGroups": {
+  "groups": {
     "backend": {
       "source": "github:acme/agent-skills",
       "ref": "v1.2.0",
@@ -425,7 +424,7 @@ Campos frecuentes:
 | `preset` | Capa de stack; `custom` para ninguno. |
 | `language` | Idioma de los assets gestionados (`es`/`en`). |
 | `plugins` | Plugins habilitados/deshabilitados. |
-| `skillGroups` | Fuentes externas de skills. |
+| `groups` | Fuentes externas (skills, agentes, comandos, hooks, MCP). |
 | `project.localSkills` | Skills locales del repo. |
 | `project.criticalPaths` | Rutas que elevan el nivel de planificación. |
 | `qualityGate` | Comandos `fast` y `full` del gate. |
@@ -443,7 +442,7 @@ Campos frecuentes:
 | `doctor` reporta drift | `navx render --apply` y releer el reporte. |
 | Conflicto en un bloque gestionado | `navx sync` y aceptar/rechazar; no editar los markers a mano. |
 | `bun install --frozen-lockfile` falla | El `bun.lock` no coincide con `package.json`; corré `bun install` y commiteá el lock. |
-| `skillGroups` no aparece | `navx add group:<id>`; el destino es `.agents/skills`. |
+| `groups` no aparece | `navx add group:<id>` o `navx add source <link>`; revisá el `targets`. |
 | `engram` falla al promover | Revisá el binario/CLI de Engram y el journal; el comando no lo borra si falla. |
 
 ---
@@ -482,4 +481,4 @@ navx gate full
 navx receipt sign
 ```
 
-→ Referencia completa de comandos: [`packages/cli/README.md`](../packages/cli/README.md).
+→ Referencia completa de comandos: [`docs/commands.md`](./commands.md) y [`packages/cli/README.md`](../packages/cli/README.md).

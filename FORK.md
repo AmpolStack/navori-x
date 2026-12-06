@@ -16,8 +16,8 @@
 |---|---|
 | Engines | `opencode`, `grok`, `antigravity` (Rust-first) |
 | Plugins | `npx-skills` |
-| Config | `skillGroups` |
-| Fuentes externas | `skillGroups` con roots por proveedor; `navx add source <link>` explora e importa skills, agentes, comandos, hooks y MCP con opt-in (`--hooks`/`--mcp`) a los roots del engine |
+| Config | `groups` |
+| Fuentes externas | `groups` con roots por proveedor; `navx add source <link>` explora e importa skills, agentes, comandos, hooks y MCP con opt-in (`--hooks`/`--mcp`) a los roots del engine |
 | CLI | `navx add group:<id>`, `navx memory promote` |
 | Memoria | Extensión de la write-gate existente; sin escritura automática |
 

@@ -2621,9 +2621,9 @@ const CMD_ES: CmdStrings = {
     alreadyEnabled: (id) => `'${id}' ya está habilitado en este config`,
     added: (id, path) => `Agregué '${id}' a ${path}`,
     groupMissing: (id, known) =>
-      `El grupo de skills '${id}' no está declarado en skillGroups. Declarados: ${known}`,
+      `El grupo '${id}' no está declarado en groups. Declarados: ${known}`,
     groupEngineUnknown: (engine, known) =>
-      `Engine desconocido '${engine}' para el grupo de skills. Válidos: ${known}`,
+      `Engine desconocido '${engine}' para el grupo. Válidos: ${known}`,
     groupMaterialized: (id, ref, files) =>
       `Grupo '${id}' materializado en ${ref}: ${files} archivo(s)`,
     groupFailed: (message) => `Falló el grupo de skills: ${message}`,
@@ -4064,10 +4064,9 @@ const CMD_EN: CmdStrings = {
       `'${id}' was retired from navori (${removedIn}); run the tool locally from your own scripts.`,
     alreadyEnabled: (id) => `'${id}' is already enabled in this config`,
     added: (id, path) => `Added '${id}' to ${path}`,
-    groupMissing: (id, known) =>
-      `Skill group '${id}' is not declared in skillGroups. Declared: ${known}`,
+    groupMissing: (id, known) => `Group '${id}' is not declared in groups. Declared: ${known}`,
     groupEngineUnknown: (engine, known) =>
-      `Unknown engine '${engine}' for the skill group. Valid: ${known}`,
+      `Unknown engine '${engine}' for the group. Valid: ${known}`,
     groupMaterialized: (id, ref, files) => `Group '${id}' materialized at ${ref}: ${files} file(s)`,
     groupFailed: (message) => `Skill group failed: ${message}`,
     sourceMissingLink: "Missing link: use 'navori add source <link>'",

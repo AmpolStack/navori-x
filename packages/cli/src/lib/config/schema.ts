@@ -638,7 +638,7 @@ const SkillGroupsSchema = z.record(
   SkillGroupSchema,
 );
 
-export const NavoriConfigSchema = z
+const NavoriConfigObject = z
   .object({
     $schema: z.string().optional(),
     name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "name must be kebab-case"),
@@ -741,15 +741,33 @@ export const NavoriConfigSchema = z
     progress: ProgressSchema.optional(),
     project: ProjectSchema.optional(),
     monorepo: MonorepoSchema.optional(),
-    /** Named external skill sets (`source` + `skills`), resolved by `add group:<id>` in T2.3. */
-    skillGroups: SkillGroupsSchema.optional(),
+    /** Named external source groups (`source` + assets), resolved by `add group:<id>`. */
+    groups: SkillGroupsSchema.optional(),
   })
   // Preserve unknown top-level fields so downgrades / forward-compat
   // don't silently destroy data the user added (custom tooling fields,
   // fields from a newer version of navori, etc).
   .passthrough();
 
-export type NavoriConfig = z.infer<typeof NavoriConfigSchema>;
+/** Rename the deprecated `skillGroups` key to `groups` before validation. */
+function normalizeGroups(input: unknown): unknown {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return input;
+  const record = input as Record<string, unknown>;
+  if (!("skillGroups" in record)) return input;
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (key === "skillGroups") {
+      if (!("groups" in record)) next.groups = value;
+    } else {
+      next[key] = value;
+    }
+  }
+  return next;
+}
+
+export const NavoriConfigSchema = z.preprocess(normalizeGroups, NavoriConfigObject);
+
+export type NavoriConfig = z.infer<typeof NavoriConfigObject>;
 
 /** Effective `sdd.deliveries` thresholds: configured values over {@link DEFAULT_DELIVERIES}. */
 export function resolveDeliveryThresholds(config: NavoriConfig): DeliveryThresholds {
@@ -760,4 +778,4 @@ export function resolveDeliveryThresholds(config: NavoriConfig): DeliveryThresho
     maxPrsPerSpec: configured?.maxPrsPerSpec ?? DEFAULT_DELIVERIES.maxPrsPerSpec,
   };
 }
-export type NavoriConfigInput = z.input<typeof NavoriConfigSchema>;
+export type NavoriConfigInput = z.input<typeof NavoriConfigObject>;

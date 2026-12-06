@@ -446,36 +446,36 @@ describe("NavoriConfigSchema — claudePlugins", () => {
   });
 });
 
-describe("NavoriConfigSchema — skillGroups", () => {
+describe("NavoriConfigSchema — groups", () => {
   it("is optional, so old configs keep parsing", () => {
-    expect(NavoriConfigSchema.parse({ ...MINIMAL }).skillGroups).toBeUndefined();
+    expect(NavoriConfigSchema.parse({ ...MINIMAL }).groups).toBeUndefined();
   });
 
   it("accepts a group with a source and at least one skill", () => {
     const c = NavoriConfigSchema.parse({
       ...MINIMAL,
-      skillGroups: {
+      groups: {
         backend: { source: "github:acme/skills-backend", skills: ["api-design", "db-migrations"] },
       },
     });
-    expect(c.skillGroups?.backend?.source).toBe("github:acme/skills-backend");
-    expect(c.skillGroups?.backend?.skills).toEqual(["api-design", "db-migrations"]);
+    expect(c.groups?.backend?.source).toBe("github:acme/skills-backend");
+    expect(c.groups?.backend?.skills).toEqual(["api-design", "db-migrations"]);
   });
 
   it("preserves a future ref instead of stripping it", () => {
     const c = NavoriConfigSchema.parse({
       ...MINIMAL,
-      skillGroups: {
+      groups: {
         backend: { source: "github:acme/skills-backend", skills: ["api-design"], ref: "v1" },
       },
     });
-    expect(c.skillGroups?.backend).toMatchObject({ ref: "v1" });
+    expect(c.groups?.backend).toMatchObject({ ref: "v1" });
   });
 
   it("accepts optional engine targets and rejects an empty list", () => {
     const c = NavoriConfigSchema.parse({
       ...MINIMAL,
-      skillGroups: {
+      groups: {
         backend: {
           source: "github:acme/skills-backend",
           skills: ["api-design"],
@@ -483,11 +483,11 @@ describe("NavoriConfigSchema — skillGroups", () => {
         },
       },
     });
-    expect(c.skillGroups?.backend?.targets).toEqual(["opencode", "grok"]);
+    expect(c.groups?.backend?.targets).toEqual(["opencode", "grok"]);
     expect(
       NavoriConfigSchema.safeParse({
         ...MINIMAL,
-        skillGroups: {
+        groups: {
           backend: { source: "github:acme/skills", skills: ["a"], targets: [] },
         },
       }).success,
@@ -497,26 +497,26 @@ describe("NavoriConfigSchema — skillGroups", () => {
   it("accepts an agents-only or commands-only group", () => {
     const agents = NavoriConfigSchema.parse({
       ...MINIMAL,
-      skillGroups: {
+      groups: {
         reviewers: { source: "github:acme/agents", agents: ["reviewer"] },
         commands: { source: "github:acme/commands", commands: ["plan"] },
       },
     });
-    expect(agents.skillGroups?.reviewers?.agents).toEqual(["reviewer"]);
-    expect(agents.skillGroups?.commands?.commands).toEqual(["plan"]);
+    expect(agents.groups?.reviewers?.agents).toEqual(["reviewer"]);
+    expect(agents.groups?.commands?.commands).toEqual(["plan"]);
     const extras = NavoriConfigSchema.parse({
       ...MINIMAL,
-      skillGroups: {
+      groups: {
         hooks: { source: "github:acme/hooks", hooks: ["guard"] },
         mcp: { source: "github:acme/mcp", mcp: ["demo"] },
       },
     });
-    expect(extras.skillGroups?.hooks?.hooks).toEqual(["guard"]);
-    expect(extras.skillGroups?.mcp?.mcp).toEqual(["demo"]);
+    expect(extras.groups?.hooks?.hooks).toEqual(["guard"]);
+    expect(extras.groups?.mcp?.mcp).toEqual(["demo"]);
     expect(
       NavoriConfigSchema.safeParse({
         ...MINIMAL,
-        skillGroups: { empty: { source: "github:acme/empty" } },
+        groups: { empty: { source: "github:acme/empty" } },
       }).success,
     ).toBe(false);
   });
@@ -527,7 +527,16 @@ describe("NavoriConfigSchema — skillGroups", () => {
     ["empty skill id", { backend: { source: "github:acme/skills", skills: [""] } }],
     ["non-kebab group", { "Back End": { source: "github:acme/skills", skills: ["a"] } }],
     ["missing source", { backend: { skills: ["a"] } }],
-  ])("rejects %s", (_label, skillGroups) => {
-    expect(NavoriConfigSchema.safeParse({ ...MINIMAL, skillGroups }).success).toBe(false);
+  ])("rejects %s", (_label, groups) => {
+    expect(NavoriConfigSchema.safeParse({ ...MINIMAL, groups }).success).toBe(false);
+  });
+
+  it("migrates the deprecated skillGroups key to groups", () => {
+    const c = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: { backend: { source: "github:acme/skills", skills: ["api-design"] } },
+    });
+    expect(c.groups?.backend?.skills).toEqual(["api-design"]);
+    expect((c as unknown as { skillGroups?: unknown }).skillGroups).toBeUndefined();
   });
 });

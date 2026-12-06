@@ -940,7 +940,7 @@
       ],
       "additionalProperties": false
     },
-    "skillGroups": {
+    "groups": {
       "type": "object",
       "propertyNames": {
         "type": "string",

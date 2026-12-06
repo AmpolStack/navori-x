@@ -19,9 +19,10 @@
 5. **Memoria gobernada:** se reutiliza `engram-write-guard` + `engram-grant-policy`; se añade `navx memory promote` con dry-run por defecto y journal efímero. Nada escribe en Engram automáticamente.
 6. **Sin operaciones de GitHub/gh** por ahora; todo local.
 7. **Commits** atómicos con Conventional Commits (`conventional-es`).
-8. **Fuentes externas:** `skillGroups` importa skills desde un repo Git pinneado; descubre el layout
+8. **Fuentes externas:** `groups` importa assets desde un repo Git pinneado; descubre el layout
    neutral y los roots por proveedor, y escribe en el root del engine elegido con `targets`. Los
    agentes/comandos/hooks/MCP se añaden por fases; hooks y MCP solo con opt-in explícito.
+   `skillGroups` queda como alias deprecado de `groups`.
 
 ## Toolchain (Windows + WSL)
 
@@ -169,7 +170,7 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
   y T4.4 (`f279584d`).
 - [x] Fase 5: fuentes externas — T5.1 (`b6c44498`), T5.2 (`680c9083`), T5.3/T5.4
-  (`0817e442`) y T5.5 (`24f8d6af`).
+  (`0817e442`) y T5.5 (`24f8d6af`); T5.6 renombra `skillGroups` a `groups`.
 
 ## Siguiente tarea
 
@@ -290,7 +291,7 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
 
 ## Fuentes externas (Fase 5)
 
-- **T5.1** (`b6c44498`): `skillGroups` busca el layout neutral (`skills/<id>/SKILL.md`,
+- **T5.1** (`b6c44498`): `groups` busca el layout neutral (`skills/<id>/SKILL.md`,
   `<id>/SKILL.md`, `skills/<id>.md`, `<id>.md`) y luego los roots `.claude/skills`,
   `.agents/skills`, `.opencode/skills`, `.grok/skills` y `.cursor/skills`.
   - `targets` en el grupo o `navx add group:<id> --target <engines>` elige el destino:
@@ -301,10 +302,10 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
     TS/Rust; `config_parity` verde.
 - **T5.2** (`680c9083`): `navx add source <link>` clona y cataloga skills, agents, commands,
   hooks y MCP. Muestra el catálogo, permite elegir skills y roots destino (`--yes` para todo,
-  `--engine`/`--target` para fijarlos), registra el grupo en `skillGroups` con el `ref` resuelto y
+  `--engine`/`--target` para fijarlos), registra el grupo en `groups` con el `ref` resuelto y
   materializa las skills. Agentes/comandos/hooks/MCP quedan listados para T5.3/T5.4/T5.5.
   - Tests: catálogo por provider roots, `sourceSlug`, `add source --yes`, schema y `config_parity`.
-- **T5.3/T5.4** (`0817e442`): `skillGroups` acepta `agents` y `commands`; `add source` deja
+- **T5.3/T5.4** (`0817e442`): `groups` acepta `agents` y `commands`; `add source` deja
   elegir los tres tipos y materializa:
   - agentes a `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.cursor/agents`; OpenCode
     reescribe `mode`/`steps`/`permissions`, Grok añade `readonly`, Claude/Cursor conservan el
@@ -320,6 +321,9 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
     `.agents/mcp_config.json` (Antigravity); Codex/OpenCode/Pi se omiten con aviso.
   - Sin banderas, hooks/MCP solo se listan. Tests: copia de hook, merge MCP, flags en
     `add source --yes`, schema hooks-only/mcp-only.
+- **T5.6** (`pendiente`): `skillGroups` se renombra a `groups`; el alias deprecado se migra al
+  leer y se reescribe como `groups` al guardar. Schema TS/Rust, sitio, `add group`/`add source`,
+  docs y tests alineados.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
   solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
   opt-in y allowlist, nunca importación automática.
