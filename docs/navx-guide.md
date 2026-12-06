@@ -241,6 +241,8 @@ En `navori.config.json`:
       "skills": ["api-design", "postgres"],
       "agents": ["reviewer"],
       "commands": ["plan"],
+      "hooks": ["guard"],
+      "mcp": ["demo"],
       "targets": ["opencode", "grok"]
     }
   }
@@ -307,22 +309,32 @@ Catálogo: 4 skill(s), 2 agente(s), 3 comando(s), 1 hook(s), 1 MCP
 ```
 
 - Muestra qué skills, agentes, comandos, hooks y MCP encontró.
-- Si hay TTY, deja elegir **skills**, **agentes**, **comandos** y **roots destino** con multiselect.
-- Con `--yes` importa todos los skills/agentes/comandos y usa los engines del config como destino.
+- Si hay TTY, deja elegir **skills**, **agentes**, **comandos**, **hooks** y **MCP** con
+  multiselect.
+- Con `--yes` importa todo lo seleccionable (skills/agentes/comandos) y usa los engines del config
+  como destino.
+- `--hooks` y `--mcp` habilitan esos dos grupos; sin las banderas solo se listan.
 - `--engine` o `--target` fuerzan los roots destino.
 - Guarda el grupo en `skillGroups` con el `ref` resuelto y materializa los assets.
 
 Ejemplo:
 
 ```bash
-navx add source github:acme/mi-harness --yes --target opencode,grok
+navx add source github:acme/mi-harness --yes --target opencode,grok --hooks --mcp
 ```
 
-Hooks y MCP se **detectan y listan**, pero no se importan: son T5.5 y requieren opt-in explícito.
+Hooks y MCP:
+
+- `--hooks` copia scripts del **mismo engine** a `.claude/hooks`, `.codex/hooks` o
+  `.pi/navori/hooks`. **No los registra** en `settings.json`/config del host; revisalos y
+  registralos vos.
+- `--mcp` fusiona servidores en `.mcp.json` (Claude) o `.agents/mcp_config.json` (Antigravity).
+  Codex, OpenCode y Pi se omiten con aviso.
 
 ### Qué **no** hace todavía
 
-- No importa hooks ni MCP (solo los cataloga).
+- No registra automáticamente los hooks copiados.
+- No importa MCP a Codex/OpenCode/Pi.
 - No convierte comandos a skills en engines sin commands (Grok/Antigravity); los omite con aviso.
 - No resuelve dependencias entre assets.
 - No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` o `navx add source` cuando

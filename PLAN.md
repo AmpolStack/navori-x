@@ -255,9 +255,13 @@
   - Grok y Antigravity se omiten con aviso (no tienen command file propio).
   - Commit: `feat(sources): importar agentes y comandos desde add source`
 
-- [ ] **T5.5 Hooks y MCP con opt-in**
-  - Solo con `--hooks`/`--mcp` y allowlist explícita; nunca automático.
-  - Criterio: preview con el comando/URL y confirmación; nada se registra sin opt-in.
+- [x] **T5.5 Hooks y MCP con opt-in** (`24f8d6af`)
+  - `add source --hooks` copia scripts del mismo engine a `.claude/hooks`, `.codex/hooks` o
+    `.pi/navori/hooks`; no los registra automáticamente.
+  - `add source --mcp` fusiona `mcpServers` en `.mcp.json` (Claude) o
+    `.agents/mcp_config.json` (Antigravity); Codex/OpenCode/Pi se omiten con aviso.
+  - Sin las banderas, hooks y MCP solo se listan.
+  - Commit: `feat(sources): importar hooks y MCP con opt-in`
 
 ---
 

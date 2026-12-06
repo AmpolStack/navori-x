@@ -168,13 +168,14 @@ Validado sobre `feat/navx` en `d2054617`.
   T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`).
 - [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
   y T4.4 (`f279584d`).
-- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`), T5.2 (`680c9083`), T5.3/T5.4
-  (`0817e442`); sigue T5.5 (hooks/MCP con opt-in).
+- [x] Fase 5: fuentes externas — T5.1 (`b6c44498`), T5.2 (`680c9083`), T5.3/T5.4
+  (`0817e442`) y T5.5 (`24f8d6af`).
 
 ## Siguiente tarea
 
-T5.5: hooks y MCP con opt-in explícito (`--hooks`/`--mcp`), allowlist y preview del comando/URL.
-Nada se registra sin confirmación. Después, preparar la release que incluya la Fase 5.
+Fase 5 completa. Queda para “el resto”: registrar los hooks importados en cada engine (hoy se
+copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la release que incluya
+`add source` completo.
 
 ## OpenCode (Fase 1)
 
@@ -312,6 +313,13 @@ Nada se registra sin confirmación. Después, preparar la release que incluya la
   - hooks/MCP solo se catalogan (T5.5).
   - Tests: agente+comando en `add source --yes`, schema agents-only/commands-only, frontmatter
     OpenCode (`mode: subagent`) y comando copiado.
+- **T5.5** (`24f8d6af`): `add source --hooks/--mcp` con opt-in explícito.
+  - Hooks: catálogo por script (`.claude/.codex/.pi`), copia solo al root del mismo engine y
+    `chmod 755`; **no** los registra en `settings.json`/config del host.
+  - MCP: catálogo de servidores JSON, merge en `.mcp.json` (Claude) o
+    `.agents/mcp_config.json` (Antigravity); Codex/OpenCode/Pi se omiten con aviso.
+  - Sin banderas, hooks/MCP solo se listan. Tests: copia de hook, merge MCP, flags en
+    `add source --yes`, schema hooks-only/mcp-only.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
   solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
   opt-in y allowlist, nunca importación automática.
