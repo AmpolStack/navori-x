@@ -106,13 +106,14 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
-- [ ] Fase 2: `npx-skills` + `skillGroups` — T2.1 (`b6660a5e`) y T2.2 (`859c8731`) hechos; sigue T2.3.
+- [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T2.3: resolver grupos de skills (`source`, validar, fijar `ref`) y materializar en `.agents/skills/`.
+Fase 3, T3.1: spike documentado de formatos Grok Build y Antigravity (`docs/grok.md`,
+`docs/antigravity.md`).
 
 ## OpenCode (Fase 1)
 
@@ -150,6 +151,16 @@ T2.3: resolver grupos de skills (`source`, validar, fijar `ref`) y materializar 
   skill, id kebab-case y `passthrough` para conservar `ref`; opcional para configs antiguas. Tests
   TS (64) y Rust; schema del sitio regenerado.
 - **Pendiente:** T2.3 resolución de grupos.
+
+- **T2.3** (`e2001886`): resolver nativo Git en `packages/cli/src/lib/skills/groups.ts`; pin de
+  `ref`, selección de skills, managed block, copia de soporte y rechazo de symlinks/path traversal.
+- **T2.4** (`9c984c82`): `navx add group:<id> --engine <engine>` materializa el grupo y persiste el
+  `ref`; feedback i18n es/en.
+- **T2.5** (`e5ffc47e`): tests de seguridad (traversal, duplicados, repo vacío, symlink, source
+  inválido, fallo Git y ref inmutable).
+- **Bloqueo de validación:** `test:assets` completo falla en la suite preexistente `plan-gate`
+  (“continuation publication uncertain”) incluso aislada; los tests nuevos pasan por separado. No se
+  atribuye a T2.3–T2.5.
 
 ## Invariantes
 

@@ -141,19 +141,25 @@
     844/0 y `test:assets` 4337 + 12.
   - Commit: `feat(config): añadir grupos de skills`
 
-- [ ] **T2.3 Resolución de grupos**
-  - Resolver `source`, validar y fijar `ref`; materializar en `.agents/skills/`.
-  - Criterio: el grupo `backend` materializa solo sus skills.
+- [x] **T2.3 Resolución de grupos** (`e2001886`)
+  - `packages/cli/src/lib/skills/groups.ts`: clone `github:`/`https:`/`ssh:`/`git@`/`file:`, pin
+    `ref` (o `HEAD`), localizar `<id>/SKILL.md`, `skills/<id>/SKILL.md` o `<id>.md`, validar ids
+    kebab-case y copiar solo las skills pedidas a `.agents/skills/<id>/`.
+  - `SKILL.md` pasa por `renderManagedFile` (managed id `group-<group>-<id>`, source
+    `@navori/plugin-npx-skills`); los archivos de soporte se copian, los symlinks se rechazan.
+  - Criterio: tests con repos Git locales; `backend` materializa solo `api-design`, `ref` fijo.
   - Commit: `feat(skills): resolver grupos externos`
 
-- [ ] **T2.4 Comando `add group:<id>`**
-  - Extender `packages/cli/src/commands/add.ts` con `group:<id>` y `--engine`.
-  - Invocar `npx skills add` sin shell injection.
-  - Criterio: comando no interactivo y repetible.
+- [x] **T2.4 Comando `add group:<id>`** (`9c984c82`)
+  - `packages/cli/src/commands/add.ts`: `group:<id>` antes del plugin, `--engine` validado contra
+    `ENGINES`, escritura de `ref` en `skillGroups` y feedback i18n es/en.
+  - Criterio: test `add-group.test.ts` materializa el grupo y persiste el `ref`.
   - Commit: `feat(cli): materializar grupos de skills`
 
-- [ ] **T2.5 Seguridad y límites**
-  - Path traversal, repo sin skills, versión de Node, `ref` inmutable, fallo de red.
+- [x] **T2.5 Seguridad y límites** (`e5ffc47e`)
+  - Tests: path traversal, id inválido/duplicado, repo sin skills, symlink, source no soportado,
+    fallo de Git y `ref` inmutable.
+  - Criterio: los 9 tests de seguridad pasan (1 skip de symlink en Windows; corre en Linux).
   - Commit: `test(skills): cubrir riesgos de grupos externos`
 
 ---
