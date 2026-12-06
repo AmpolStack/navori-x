@@ -99,9 +99,13 @@
     no escribe; test en `crates/navori-cli/tests/render.rs`.
   - Commit: `feat(render): habilitar la ruta nativa de opencode`
 
-- [ ] **T1.5 Escritura, drift y backups**
-  - `--apply` atómico, backups, `doctor` y huérfanos.
-  - Criterio: doble `render --apply` idempotente; `doctor` sin drift.
+- [x] **T1.5 Escritura, drift y backups** (`8bec512a`)
+  - `--apply` escribe los `pending` de OpenCode con un solo `commitWrites` (backup compartido).
+  - `diagnose/health.rs` y `render/ignore_files.rs`: `.opencode/{agents,skills,commands}` en
+    `ENGINE_OUTPUTS` (drift, huérfanos, gitignore/prettierignore).
+  - `diagnose/doctor_assets.rs`: `OPENCODE_GAPS` con los 11 controles no aplicados.
+  - Criterio: doble `render --apply` idempotente, backup en la primera, `doctor` sin drift; tests
+    `opencode_apply_is_idempotent_and_backs_up` y `opencode_marker_files_are_scanned_for_drift`.
   - Commit: `feat(doctor): reconocer los archivos de opencode`
 
 - [ ] **T1.6 Golden y exclusión del oráculo**

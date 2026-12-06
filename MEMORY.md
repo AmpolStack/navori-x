@@ -91,15 +91,14 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
-- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`), T1.3 (`13970142`) y T1.4 (`260fad8d`) hechos; sigue T1.5.
+- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`), T1.3 (`13970142`), T1.4 (`260fad8d`) y T1.5 (`8bec512a`) hechos; sigue T1.6.
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T1.5: escritura atómica, drift y backups de OpenCode (`--apply` idempotente, `doctor` sin drift,
-huérfanos).
+T1.6: caso en el golden render tree y exclusión documentada del oráculo TS↔Rust.
 
 ## OpenCode (Fase 1)
 
@@ -120,7 +119,10 @@ huérfanos).
   condición `onOpenCode` existe en `render/plan.rs`, y `navx render --json` con
   `engines:["opencode"]` corre nativo y lista `.opencode/**` sin escribir. `scripts/js/rust-areas.mjs`
   no cambia porque inventaría comandos/flags, no engines.
-- **Pendiente:** T1.5 escritura/drift/backups, T1.6 golden/exclusión del oráculo.
+- **T1.5** (`8bec512a`): `render --apply` idempotente con backup compartido; `.opencode/{agents,
+  skills,commands}` añadido a `ENGINE_OUTPUTS` (drift, huérfanos, ignores); `OPENCODE_GAPS` cubre los
+  11 controles del doctor. Tests: doble apply sin cambios y `doctor` sin drift.
+- **Pendiente:** T1.6 golden/exclusión del oráculo TS.
 
 ## Invariantes
 
