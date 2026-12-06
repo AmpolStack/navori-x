@@ -91,16 +91,15 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
-- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`) y T1.3 (`13970142`) hechos; sigue T1.4.
+- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`), T1.3 (`13970142`) y T1.4 (`260fad8d`) hechos; sigue T1.5.
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T1.4: habilitar la ruta nativa de OpenCode (`crates/ported.json`,
-`crates/navori-cli/src/render.rs`, `scripts/js/rust-areas.mjs`). Después, T1.5: escritura, drift y
-backups (idempotencia y `doctor`).
+T1.5: escritura atómica, drift y backups de OpenCode (`--apply` idempotente, `doctor` sin drift,
+huérfanos).
 
 ## OpenCode (Fase 1)
 
@@ -117,8 +116,11 @@ backups (idempotencia y `doctor`).
   el engine y `commit_target` escribe sus `pending` con un solo `commitWrites`. `written()`,
   `skipped()`, `warnings()`, el reporte humano y `--json` lo incluyen; test de `plan_render` y
   `human_report` con `MapView`.
-- **Pendiente:** T1.4 condiciones/puerta nativa, T1.5 escritura/drift/backups, T1.6 golden/exclusión
-  del oráculo.
+- **T1.4** (`260fad8d`): `crates/ported.json` admite `opencode` en la entrada de `render`, la
+  condición `onOpenCode` existe en `render/plan.rs`, y `navx render --json` con
+  `engines:["opencode"]` corre nativo y lista `.opencode/**` sin escribir. `scripts/js/rust-areas.mjs`
+  no cambia porque inventaría comandos/flags, no engines.
+- **Pendiente:** T1.5 escritura/drift/backups, T1.6 golden/exclusión del oráculo.
 
 ## Invariantes
 

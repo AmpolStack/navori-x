@@ -90,9 +90,13 @@
     con un `RepoView` en memoria.
   - Commit: `feat(render): despachar el engine opencode`
 
-- [ ] **T1.4 Condiciones y puerta nativa**
-  - `render/plan.rs` y `crates/navori-cli/src/render.rs` / `scripts/js/rust-areas.mjs`.
-  - Criterio: con `engines: ["opencode"]`, el render corre nativo.
+- [x] **T1.4 Condiciones y puerta nativa** (`260fad8d`)
+  - `crates/ported.json`: la entrada de `render` admite `opencode`; el gate de
+    `crates/navori-cli/src/render.rs` lo admite sin cambios de código.
+  - `render/plan.rs`: condición `onOpenCode`.
+  - `scripts/js/rust-areas.mjs` no cambia: inventaría comandos y flags, no engines.
+  - Criterio: con `engines: ["opencode"]`, `navx render --json` corre nativo, lista los archivos y
+    no escribe; test en `crates/navori-cli/tests/render.rs`.
   - Commit: `feat(render): habilitar la ruta nativa de opencode`
 
 - [ ] **T1.5 Escritura, drift y backups**
