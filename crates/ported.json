@@ -26,6 +26,7 @@
     },
     { "path": ["audit"], "flags": ["arm", "cwd", "host", "json"], "requires": [["arm"]] },
     { "path": ["audit"], "flags": ["disarm", "cwd", "json"], "requires": [["disarm"]] },
+    { "path": ["memory", "promote"], "flags": ["cwd", "apply", "yes", "json"] },
     { "path": ["gate", "foreign"], "flags": ["cwd"] },
     { "path": ["gate", "probe"], "flags": ["index", "clean", "cwd"] },
     { "path": ["plan", "gate"] },

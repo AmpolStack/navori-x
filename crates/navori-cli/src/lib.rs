@@ -20,6 +20,7 @@ pub mod hook_facts;
 pub mod implementer_no_markdown_hook;
 pub mod journal;
 pub(crate) mod js_path;
+pub mod memory;
 pub mod migrations;
 pub mod model_advisor;
 pub(crate) mod native_io;
@@ -105,6 +106,10 @@ pub const NATIVE: &[NativeCommand] = &[
     NativeCommand {
         path: &["audit"],
         run: audit_arm::run,
+    },
+    NativeCommand {
+        path: &["memory", "promote"],
+        run: memory::run_promote,
     },
     NativeCommand {
         path: &["gate", "foreign"],
