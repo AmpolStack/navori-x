@@ -91,15 +91,16 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
-- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`) y T1.2 (`012eeefd`) hechos; sigue T1.3.
+- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`) y T1.3 (`13970142`) hechos; sigue T1.4.
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T1.3: despachar el engine OpenCode y reportar sus archivos (`render/mod.rs`, `render/command.rs`,
-`render/report.rs`). Después, T1.4: condiciones y puerta nativa.
+T1.4: habilitar la ruta nativa de OpenCode (`crates/ported.json`,
+`crates/navori-cli/src/render.rs`, `scripts/js/rust-areas.mjs`). Después, T1.5: escritura, drift y
+backups (idempotencia y `doctor`).
 
 ## OpenCode (Fase 1)
 
@@ -112,8 +113,12 @@ T1.3: despachar el engine OpenCode y reportar sus archivos (`render/mod.rs`, `re
   - `.opencode/skills/<id>/SKILL.md`: asset original con managed block.
   - `.opencode/commands/<id>.md`: solo para workflow skills; el comando carga la skill por id.
   - Tests unitarios con un `RepoView` en memoria; `cargo test -p navori-core --lib` 257 verdes.
-- **Pendiente:** T1.3 dispatch/reporte, T1.4 condiciones/puerta nativa, T1.5 escritura/drift/backups,
-  T1.6 golden/exclusión del oráculo.
+- **T1.3** (`13970142`): `ExtraEngine.opencode` en `render/command.rs`; `plan_target` planifica
+  el engine y `commit_target` escribe sus `pending` con un solo `commitWrites`. `written()`,
+  `skipped()`, `warnings()`, el reporte humano y `--json` lo incluyen; test de `plan_render` y
+  `human_report` con `MapView`.
+- **Pendiente:** T1.4 condiciones/puerta nativa, T1.5 escritura/drift/backups, T1.6 golden/exclusión
+  del oráculo.
 
 ## Invariantes
 

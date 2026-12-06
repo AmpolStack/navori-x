@@ -83,9 +83,11 @@
   - Criterio: test unitario del plan sin escribir en disco (`MapView` en memoria).
   - Commit: `feat(render): planificar archivos de opencode`
 
-- [ ] **T1.3 Dispatch y reporte**
-  - `render/mod.rs`, `render/command.rs` (`ExtraEngine`), `render/report.rs`.
-  - Criterio: `navx render` lista los archivos sin escribir.
+- [x] **T1.3 Dispatch y reporte** (`13970142`)
+  - `render/command.rs`: `ExtraEngine.opencode`, `plan_target` y `commit_target`.
+  - `render/report.rs` y `--json` consumen `written()`/`skipped()`/`warnings()`.
+  - Criterio: `navx render` lista los archivos sin escribir; test de `plan_render` + `human_report`
+    con un `RepoView` en memoria.
   - Commit: `feat(render): despachar el engine opencode`
 
 - [ ] **T1.4 Condiciones y puerta nativa**
