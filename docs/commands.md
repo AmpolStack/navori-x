@@ -1,0 +1,241 @@
+# Comandos de `navx`
+
+Referencia de los comandos disponibles. `navx` es el binario de **navori-x**; el CLI heredado
+mantiene el nombre interno `navori` en algunos mensajes.
+
+## Leyenda
+
+| Etiqueta | Significado |
+|---|---|
+| `navori` | Heredado del proyecto original [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness). |
+| `navx` | Extensión de este fork. |
+| `navx-only` | Comando que no aparece en la ayuda raíz de navori; existe solo en `navx`. |
+
+## Raíz
+
+| Comando | Origen | Qué hace |
+|---|---|---|
+| `init` | `navori` | Adopta navori en el repo, detecta stack y renderiza. |
+| `add` | `navori` + `navx` | Registra plugins y, en este fork, grupos o fuentes externas. |
+| `remove` | `navori` | Desactiva un plugin y limpia sus bloques/scripts. |
+| `adopt` | `navori` | Pone bajo gestión un archivo del harness escrito a mano. |
+| `configure` | `navori` | Modifica secciones de `navori.config.json`. |
+| `update` | `navori` | Actualiza el CLI y luego hace `refresh`. |
+| `refresh` | `navori` | Re-detecta, refresca config y sincroniza. |
+| `render` | `navori` | Renderiza los engines configurados (preview por defecto). |
+| `sync` | `navori` | Actualiza el harness y resuelve conflictos. |
+| `scan` | `navori` | Detecta workspaces de un monorepo. |
+| `registry` | `navori` | Registro global de repos. |
+| `doctor` | `navori` | Diagnóstico de config, drift y herramientas. |
+| `status` | `navori` | Resumen rápido del repo. |
+| `workspace` | `navori` | Workspaces cross-repo. |
+| `ticket` | `navori` | Tickets como archivos. |
+| `backup` | `navori` | Lista, restaura y poda backups. |
+| `migrations` | `navori` | Lista y restaura migraciones. |
+| `preset` | `navori` | Presets locales en `.navori/presets/`. |
+| `codex` | `navori` | Comandos específicos de Codex. |
+| `dominio` | `navori` | Base de conocimiento del workspace. |
+| `audit` | `navori` | Uso del harness y adherencia. |
+| `receipt` | `navori` | Recibos del contenido revisado. |
+| `plan` | `navori` | Planificación por niveles. |
+| `spec` | `navori` | Clasificación y validación de specs. |
+| `handoff` | `navori` | Handoffs entre agentes. |
+| `master` | `navori` | Master plan v2. |
+| `tools` | `navori` | Comandos de máquina/herramientas. |
+| `gate` | `navori` | Quality gate. |
+| `memory` | `navx-only` | Memoria gobernada (journal y promoción a Engram). |
+
+## `add`
+
+| Forma | Origen | Qué hace |
+|---|---|---|
+| `navx add <plugin>` | `navori` | Habilita un plugin (`tgrep`, `gh`, `npx-skills`, etc.). |
+| `navx add group:<id>` | `navx` | Materializa un grupo declarado en `groups`. |
+| `navx add source <link>` | `navx` | Clona y explora una fuente Git; permite elegir assets. |
+
+Flags de `add`:
+
+| Flag | Para qué |
+|---|---|
+| `--cwd=<dir>` | Directorio del repo. |
+| `--yes` | Sin preguntas; con `add source`, selecciona todos los assets importables. |
+| `--skip-install` | No instala la herramienta externa del plugin. |
+| `--engine=<engine>` | Engine para condiciones de render; en `add source`, fallback de targets. |
+| `--target=<engines>` | Roots destino separados por coma (`claude,opencode,grok...`). |
+| `--hooks` | Con `add source`: importar hooks del mismo engine. |
+| `--mcp` | Con `add source`: fusionar servidores MCP. |
+
+`add source` explora:
+
+```text
+skills, agents, commands, hooks, MCP
+```
+
+- Skills/agents/commands se eligen en multiselect.
+- Hooks/MCP solo se eligen si pasás `--hooks`/`--mcp`.
+- `--yes` importa todos los assets seleccionables; sin `--yes`, pregunta.
+- Persiste la fuente en `groups` con el `ref` resuelto.
+
+## `configure`
+
+| Subcomando | Qué hace |
+|---|---|
+| `plugins` | Habilita/deshabilita plugins. |
+| `quality-gate` | Cambia los comandos `fast`/`full`. |
+| `branch-base` | Rama base para diffs y gates. |
+| `pr-target` | Rama destino de PRs. |
+| `language` | Idioma de assets gestionados (`es`/`en`). |
+| `migrate` | Renombra claves retiradas. |
+| `engines` | Agrega/quita engines. |
+| `workspace` | Asocia el repo a un workspace. |
+| `blocks` | Excluye bloques gestionados. |
+
+## `render` y `sync`
+
+`render`:
+
+| Flag | Qué hace |
+|---|---|
+| `--apply` | Escribe los cambios (sin esto es preview). |
+| `--dry-run` | Alias explícito de preview. |
+| `--json` | Salida máquina. |
+| `--force` | Regenera configs corruptas con backup. |
+| `--workspace=<name>` | Renderiza solo un workspace. |
+| `--all` | Renderiza todos los repos del registro. |
+| `--prune` | Quita repos inexistentes o outputs de engines deshabilitados. |
+| `--verbose` | Detalle por repo con `--all`. |
+
+`sync`:
+
+| Flag | Qué hace |
+|---|---|
+| `--dry-run` | Preview. |
+| `--apply` | Aplica sin preguntar. |
+| `--yes` | Confirma; implica `--apply`. |
+| `--interactive` | Resuelve conflictos de bloques uno por uno. |
+| `--accept-new` | Sobrescribe conflictos con la versión renderizada. |
+| `--accept-new-files` | Sobrescribe archivos completos en conflicto. |
+| `--keep-mine` | Mantiene tus ediciones y aplica el resto. |
+| `--workspace=<name>` | Solo un workspace. |
+| `--json` | Salida máquina. |
+
+## `plan`
+
+| Subcomando | Qué hace |
+|---|---|
+| `classify` | Calcula score y nivel de una tarea. |
+| `render` | Renderiza `workplan_<feature>.md` desde JSON. |
+| `update` | Cambia el progreso de un criterio o agrega una decisión. |
+| `check` | Valida el workplan. |
+| `gate` | Gate `PreToolUse(Agent)` para `harness.planTiers`. |
+| `acknowledge` | Registra una decisión de escalación. |
+| `escalation-reset` | Reinicia el conteo de rechazos de un feature. |
+| `resume` | Revalida continuidad. |
+
+## `spec`
+
+| Subcomando | Qué hace |
+|---|---|
+| `classify` | Clasifica una spec como PR o delivery. |
+| `check` | Valida `spec.md`/`tasks.md`. |
+
+## `master`
+
+| Subcomando | Qué hace |
+|---|---|
+| `init` | Crea el master plan (`PLAN.md`). |
+| `status` | Estado derivado del plan. |
+| `check` | Valida la etapa activa. |
+| `accept` / `reject` | Registra el veredicto del usuario. |
+| `migrate` | Migra una etapa v1 a v2. |
+| `template` | Imprime una plantilla. |
+| `delivery-*` | Flujo de entregas (slice, baseline, queue, review, presentación, decisión, publicación). |
+| `mode`, `ux`, `advance`, `part`, `close` | Etapas v1 (read-only). |
+
+## `handoff`
+
+| Subcomando | Qué hace |
+|---|---|
+| `check` | Valida el handoff del implementer. |
+| `render` | Renderiza el handoff Markdown. |
+| `log-review` | Registra hallazgos de review. |
+| `attest` | Atestigua ownership de la entrega. |
+| `prepare-parallel`, `begin-parallel`, `complete-parallel`, `finalize-parallel` | Flujo paralelo. |
+
+## `receipt` y `gate`
+
+| Comando | Qué hace |
+|---|---|
+| `receipt sign` | Firma el contenido a publicar. |
+| `receipt check` | Verifica contra un recibo. |
+| `receipt gate` | Decide gate scoped o full por milestone. |
+| `receipt review` | Evidencia de review (begin/seal). |
+| `receipt ci` | Verifica la suite CI en HEAD. |
+| `gate fast` | Corre el gate rápido. |
+| `gate full` | Corre el gate completo. |
+| `gate foreign` | Gate para un repo destino registrado. |
+| `gate probe` | Sonda de entorno para el gate. |
+
+## `workspace`, `ticket`, `dominio`
+
+| Comando | Subcomandos |
+|---|---|
+| `workspace` | `init`, `ls`, `show`, `link`, `add-repo`, `set-default`, `render`, `rename`, `delete` |
+| `ticket` | `list`, `show`, `new`, `archive`, `unarchive`, `delete` |
+| `dominio` | `init`, `list`, `show`, `reindex`, `inject`, `doctor` |
+
+## `backup`, `migrations`, `preset`, `registry`
+
+| Comando | Subcomandos |
+|---|---|
+| `backup` | `list`, `restore`, `prune` |
+| `migrations` | `list`, `restore` |
+| `preset` | `init` |
+| `registry` | `ls`, `scan`, `add`, `remove`, `prune` |
+
+## `codex`, `tools`, `audit`
+
+| Comando | Subcomandos / modo |
+|---|---|
+| `codex` | `evaluation`, `profile`, `trust`, `approval`, `integration` |
+| `tools` | `notice`, `session-context`, `rust-shadow` |
+| `audit` | `--arm` / `--disarm` y modos de reporte |
+
+## `memory` (`navx-only`)
+
+Comando del binario nativo: no aparece en la ayuda raíz y depende del paquete
+`@navori-x/cli-<os>-<cpu>` (Linux `x64`/`arm64`, macOS `x64`/`arm64`). En una instalación sin
+binario nativo, como Windows, no está disponible.
+
+```bash
+navx memory promote                 # dry run: lista candidatos
+navx memory promote --apply --yes   # escribe en Engram
+```
+
+| Flag | Qué hace |
+|---|---|
+| `--cwd=<dir>` | Raíz del repo. |
+| `--apply` | Escribe los candidatos; exige `--yes`. |
+| `--yes` | Confirma la escritura. |
+| `--json` | Salida máquina. |
+
+No corre desde hooks: si detecta `NAVORI_HOOK_IMPL`/`NAVORI_HOOK_ENGINE`, se niega.
+
+## Engines
+
+Los engines no son comandos: se activan en `navori.config.json` o con `navx configure engines`.
+
+| Engine | Salida |
+|---|---|
+| `claude` | `CLAUDE.md`, `.claude/` |
+| `codex` | `AGENTS.md`, `.agents/skills`, `.codex/` |
+| `pi` | `.pi/`, `AGENTS.md`, `.agents/skills` |
+| `agents-md` | `AGENTS.md` |
+| `cursor` | `.cursor/rules/navori.mdc` |
+| `copilot` | `.github/copilot-instructions.md` |
+| `opencode` | `.opencode/` |
+| `grok` | `.grok/` |
+| `antigravity` | `.agents/` |
+
+→ Guía de uso: [`navx-guide.md`](./navx-guide.md) · Referencia heredada:
+[`packages/cli/README.md`](../packages/cli/README.md).

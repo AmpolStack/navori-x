@@ -321,9 +321,12 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
     `.agents/mcp_config.json` (Antigravity); Codex/OpenCode/Pi se omiten con aviso.
   - Sin banderas, hooks/MCP solo se listan. Tests: copia de hook, merge MCP, flags en
     `add source --yes`, schema hooks-only/mcp-only.
-- **T5.6** (`pendiente`): `skillGroups` se renombra a `groups`; el alias deprecado se migra al
+- **T5.6** (`25bf6953`): `skillGroups` se renombra a `groups`; el alias deprecado se migra al
   leer y se reescribe como `groups` al guardar. Schema TS/Rust, sitio, `add group`/`add source`,
   docs y tests alineados.
+- **T5.7** (`pendiente`): `docs/commands.md` documenta los comandos raíz, subcomandos, flags y
+  origen (`navori` vs `navx-only`); `memory promote` se marca como comando oculto del binario
+  nativo.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
   solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
   opt-in y allowlist, nunca importación automática.

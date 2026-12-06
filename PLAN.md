@@ -263,11 +263,16 @@
   - Sin las banderas, hooks y MCP solo se listan.
   - Commit: `feat(sources): importar hooks y MCP con opt-in`
 
-- [x] **T5.6 Renombrar `skillGroups` a `groups`** (`pendiente`)
+- [x] **T5.6 Renombrar `skillGroups` a `groups`** (`25bf6953`)
   - `groups` es el nombre canónico del config; `skillGroups` sigue leyéndose como alias
     deprecado y se reescribe como `groups` al guardar.
   - Schema TS/Rust, sitio, `add group`, `add source`, docs y tests alineados.
   - Commit: `refactor(config): renombrar skillGroups a groups`
+
+- [x] **T5.7 Referencia de comandos** (`pendiente`)
+  - `docs/commands.md` lista los comandos raíz y sus subcomandos, con origen (`navori` o
+    `navx-only`) y flags por comando.
+  - Commit: `docs: documentar los comandos de navx`
 
 ---
 
