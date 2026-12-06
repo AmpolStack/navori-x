@@ -79,6 +79,21 @@ Validado sobre `feat/navx` en `d2054617`.
   0 failed** (126 binarios), `test:assets` **4337 + 12 passed**, `cargo fmt`/`clippy` y
   `check:fast` OK.
 
+## Distribución (T0.7, 2026-12-06, `98df1c2a`)
+
+- **Artefacto:** `@navori-x/cli`; paquetes de plataforma `@navori-x/cli-<os>-<cpu>`; legacy
+  `@navori-x/legacy`. El paquete fuente `packages/cli` conserva `name: "navori"` porque el TS
+  congelado (`readCliVersion`) y el `build.rs` lo exigen.
+- **Bins:** `navx`, `navx-native-hook`, `navx-rust` y el alias interno `navori-rust` (lo busca el
+  prólogo de los hooks renderizados). El postinstall enlaza el binario de plataforma en los cuatro.
+- **Criterio verificado:** un ensamblado local con un legacy de prueba y `npm pack` produjo
+  `navori-x-cli-0.13.0.tgz` con `name: "@navori-x/cli"`, `bin.navx: "bin/navx"` y las cuatro
+  `optionalDependencies` con scope.
+- **Tests:** `dist-launcher.test.ts` actualizado (nombres, scoped paths, bins y manifests);
+  `dist-e2e.mjs` y `dist-probe.mjs` usan `navx*` y `@navori-x/cli`. En Windows dos casos ya
+  fallaban por scripts de shell/symlinks; la lógica de empaquetado se validó con el ensamblado
+  local.
+
 ## Arquitectura 0.13 (mapa real)
 
 | Responsabilidad | Ruta |
@@ -105,6 +120,7 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
+- [x] T0.7 Distribución `@navori-x/cli` (`98df1c2a`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
 - [x] Fase 3: `grok` + `antigravity` — completa: T3.1 (`52762d62`), T3.2 (`b43c2896`),
@@ -114,8 +130,8 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Fase 4 completa. Queda T0.7 (renombrado de distribución a `@navori-x/cli`), el rebase contra
-`upstream/main` y la verificación cruzada final del gate completo en el clone WSL-native.
+Fases 0–4 completas. Queda el rebase contra `upstream/main` y la verificación final del gate
+completo en el clone WSL-native.
 
 ## OpenCode (Fase 1)
 

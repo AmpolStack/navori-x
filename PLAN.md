@@ -49,9 +49,13 @@
   - Commit: `feat: exponer el binario navx`
   - **Decisión de alcance:** el renombrado del paquete npm a `@navori-x/cli` y de los bins de `packaging/npm` se difiere a T0.7. Toca `build.rs`, el tarball legacy, `dist-assemble` y ~50 referencias; hacerlo antes del baseline multiplica el riesgo sin aportar valor local. La identidad de usuario (`navx`) queda cubierta aquí.
 
-- [ ] **T0.7 Renombrado de distribución (diferido)**
-  - `dist-assemble.mjs` (`mainManifest` → `@navori-x/cli`, bins `navx*`), `packaging/npm/{bin,lib}` y `build.rs`.
-  - Criterio: `npm pack` del artefacto produce `@navori-x/cli` con bin `navx` y el postinstall enlaza el binario.
+- [x] **T0.7 Renombrado de distribución** (`98df1c2a`)
+  - `dist-assemble.mjs`: `@navori-x/cli`, plataformas `@navori-x/cli-<os>-<cpu>`, legacy
+    `@navori-x/legacy`; bins `navx`, `navx-native-hook`, `navx-rust` y alias interno `navori-rust`.
+  - `packaging/npm/{bin,lib}` actualizado; `packages/cli` conserva el nombre `navori` (TS congelado)
+    y `build.rs` lee ese paquete fuente.
+  - Criterio: `npm pack` produce `navori-x-cli-0.13.0.tgz` con nombre `@navori-x/cli`, bin `navx` y
+    el postinstall enlaza el binario; verificado con un ensamblado local.
   - Commit: `feat: publicar el fork como @navori-x/cli`
 
 - [x] **T0.6 Guardia de no-colisión** (`d8e634a0`)

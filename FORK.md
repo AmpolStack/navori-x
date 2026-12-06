@@ -4,7 +4,7 @@
 
 - **Proyecto:** `navori-x`
 - **Binario:** `navx`
-- **Paquete:** `@navori-x/cli` (renombrado pendiente de T0.7; hoy el paquete se llama `navori`)
+- **Paquete:** `@navori-x/cli` (artefacto npm); el paquete fuente interno sigue llamándose `navori`.
 - **Base:** [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) tag `v0.13.0` (commit `90fe7994`)
 
 `navx` convive con `navori`: no reemplaza bins, no publica con el nombre oficial y no comparte estado de runtime.
