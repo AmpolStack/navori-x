@@ -141,6 +141,41 @@ describe("materializeSkillGroup", () => {
     }
   });
 
+  it("rejects an invalid group id and duplicate skills", () => {
+    const { source, config } = fixture();
+    const cwd = scratch("cwd");
+    for (const [groupId, skills, code] of [
+      ["Back End", ["api-design"], "invalid-group"],
+      ["backend", ["api-design", "api-design"], "invalid-skill"],
+    ] as const) {
+      try {
+        materializeSkillGroup(cwd, groupId, { source, skills: [...skills] }, config);
+        throw new Error("expected a rejection");
+      } catch (error) {
+        expect((error as SkillGroupError).code).toBe(code);
+      }
+    }
+  });
+
+  it("reports a source repository with no skills as a missing skill", () => {
+    const repo = scratch("empty-repo");
+    git(repo, ["init", "-q"]);
+    writeFileSync(join(repo, "README.md"), "no skills here\n");
+    commit(repo, "empty");
+    const cwd = scratch("cwd");
+    try {
+      materializeSkillGroup(
+        cwd,
+        "backend",
+        { source: localSourceUrl(repo), skills: ["api-design"] },
+        fixture().config,
+      );
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("missing-skill");
+    }
+  });
+
   it("rejects an unsupported source scheme", () => {
     const { config } = fixture();
     const cwd = scratch("cwd");
