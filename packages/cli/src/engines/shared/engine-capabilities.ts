@@ -634,6 +634,73 @@ const GROK_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Object.fr
 });
 
 /**
+ * antigravity: no subagent files are rendered in this delivery, so no analytic role has a
+ * write-capable tool declared here; skills and rules are prose/Markdown.
+ */
+const ANTIGRAVITY_ANALYTIC_WRITE_TOOLS = sameForEveryRole([]);
+
+/**
+ * antigravity renders rules, skills and the MCP registry; it ships no plugin, so every
+ * hook-based control stays unenforced. It renders no `.agents/agents` file in this delivery.
+ */
+const ANTIGRAVITY_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Object.freeze({
+  "master-plan": {
+    state: "unsupported",
+    reason: "fase 2 de la spec 0034: la skill no se renderiza y no hay hook de arranque",
+  },
+  "plan-gate": {
+    state: "unsupported",
+    reason:
+      "No tool-dispatch hook without an Antigravity plugin; the orchestrator prompt states the " +
+      "workplan rule but nothing blocks a dispatch.",
+  },
+  "markdown-ownership": {
+    state: "unsupported",
+    reason: "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+  },
+  "handoff-shape": {
+    state: "unsupported",
+    reason:
+      "Antigravity exposes no subagent-stop hook without a plugin, so a malformed impl handoff " +
+      "is not flagged.",
+  },
+  "handoff-consumer": {
+    state: "unsupported",
+    reason:
+      "This delivery renders no Antigravity agent to invoke `navx handoff check` before a " +
+      "consumer reads an impl handoff.",
+  },
+  "analytic-write-tools": {
+    state: "unsupported",
+    reason: "No subagents are rendered for Antigravity in this delivery.",
+  },
+  "local-skill-discovery": {
+    state: "unsupported",
+    reason:
+      "The Antigravity render does not materialize `project.localSkills`, so a listed id is not " +
+      "discoverable under `.agents/skills/`.",
+  },
+  "acceptance-evidence": {
+    state: "unsupported",
+    reason:
+      "No host hook records a criterion's run, so there is no Antigravity evidence for " +
+      "`navx plan update` to read.",
+  },
+  "repeat-failure-advice": {
+    state: "unsupported",
+    reason: "No hook observes repeated shell failures.",
+  },
+  "compact-advice": {
+    state: "unsupported",
+    reason: "No plugin injects context-size advice after a publisher dispatch.",
+  },
+  "general-purpose-confirm": {
+    state: "unsupported",
+    reason: "No pre-dispatch hook intercepts Antigravity's default subagent.",
+  },
+});
+
+/**
  * The three prose engines (`agents-md`, `cursor`, `copilot`) share one render
  * path and, with it, an identical control table — same rationale as
  * `PROSE_ENGINE_UNSUPPORTED_SURFACES` above.
@@ -726,6 +793,38 @@ const GROK_ENGINE_UNSUPPORTED_SURFACES: readonly UnsupportedSurface[] = [
     reason:
       "Plugin blocks assume Claude Code infrastructure (hooks, settings.json); the Grok render " +
       "skips them.",
+  },
+];
+
+/**
+ * antigravity: rules and skills render; this delivery renders no subagent files, has no
+ * project-level hook or permission file navori can own without a plugin, and `models.*` are
+ * Claude aliases.
+ */
+const ANTIGRAVITY_ENGINE_UNSUPPORTED_SURFACES: readonly UnsupportedSurface[] = [
+  {
+    surface: "defensive-hooks",
+    reason:
+      "Antigravity configures hooks through its plugin surface; the render ships no Antigravity " +
+      "plugin, so none of the shared defensive or quality-gate hook scripts run under this engine.",
+  },
+  {
+    surface: "permission-rules",
+    reason:
+      "settings.json permission rules are Claude Code's; the render writes no Antigravity " +
+      "permission file.",
+  },
+  {
+    surface: "subagent-orchestration",
+    reason:
+      "This delivery renders no `.agents/agents` file; the orchestration doctrine assumes " +
+      "Claude Code's Task tool, unavailable to the Antigravity render.",
+  },
+  {
+    surface: "plugin-blocks",
+    reason:
+      "Plugin blocks assume Claude Code infrastructure (hooks, settings.json); the Antigravity " +
+      "render writes only each plugin's MCP server entry, never its blocks.",
   },
 ];
 
@@ -1187,6 +1286,14 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapabilities>>
     unsupportedSurfaces: GROK_ENGINE_UNSUPPORTED_SURFACES,
     controls: GROK_CONTROLS,
     analyticWriteTools: GROK_ANALYTIC_WRITE_TOOLS,
+  },
+  antigravity: {
+    id: "antigravity",
+    label: "Antigravity (.agents/)",
+    ownsAgentsMd: false,
+    unsupportedSurfaces: ANTIGRAVITY_ENGINE_UNSUPPORTED_SURFACES,
+    controls: ANTIGRAVITY_CONTROLS,
+    analyticWriteTools: ANTIGRAVITY_ANALYTIC_WRITE_TOOLS,
   },
   "agents-md": {
     id: "agents-md",

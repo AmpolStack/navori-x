@@ -1,6 +1,7 @@
 //! Render pipeline pieces shared by the native commands (spec 0058).
 
 pub mod agent_mcp_tools;
+pub mod antigravity;
 pub mod assets;
 pub mod block_plan;
 pub mod claude;

@@ -802,7 +802,7 @@ describe("rust oracle", () => {
     const r62 = ["claude", "agents-md", "cursor", "copilot", "codex", "pi"];
     for (const name of ["render", "sync", "remove"]) {
       const entry = manifest.commands.find((c) => c.path.join(" ") === name);
-      const expected = name === "render" ? [...r62, "opencode", "grok"] : r62;
+      const expected = name === "render" ? [...r62, "opencode", "grok", "antigravity"] : r62;
       expect(entry?.when?.engines, name).toEqual(expected);
     }
     // `adopt` touches only `.claude/**/*.md`, so it never had an engine subset

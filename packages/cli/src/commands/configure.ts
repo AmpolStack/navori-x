@@ -14,22 +14,12 @@ import { listRegistryRepos, registryPath } from "../lib/workspace/registry.ts";
 import { readConfigOrExit } from "../lib/config/cli-config.ts";
 import { fastGatePromptOptions } from "../lib/config/recommended.ts";
 import { listKnownPluginIds, loadPlugin } from "../lib/config/plugins.ts";
+import { ENGINE_OPTIONS } from "../lib/config/engine-options.ts";
+export { ENGINE_OPTIONS };
 import { EXCLUDABLE_BLOCK_IDS } from "../lib/render/render-plan.ts";
 import { accent, brand, dim } from "../lib/primitives/style.ts";
 import { tc, resolveLang, type Lang } from "../lib/i18n.ts";
 import type { ENGINES } from "../lib/config/schema.ts";
-
-/** Engine choices offered by the wizard; must cover every id in the schema `ENGINES`. */
-export const ENGINE_OPTIONS = [
-  { value: "claude", label: "Claude Code (.claude/)" },
-  { value: "agents-md", label: "AGENTS.md (universal — Cursor / Codex / Gemini read it)" },
-  { value: "codex", label: "Codex (full — agents, skills, hooks, MCP)" },
-  { value: "cursor", label: "Cursor (.cursor/rules/)" },
-  { value: "copilot", label: "Copilot (.github/copilot-instructions.md)" },
-  { value: "pi", label: "Pi (.pi/ — extension, agents, hooks; requires Pi >= 1.1.0)" },
-  { value: "opencode", label: "OpenCode (.opencode/ — agents, skills, commands)" },
-  { value: "grok", label: "Grok Build (.grok/ — rules, skills, agents)" },
-];
 
 type EngineId = (typeof ENGINES)[number];
 

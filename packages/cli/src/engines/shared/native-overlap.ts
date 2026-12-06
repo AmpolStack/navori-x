@@ -313,8 +313,19 @@ function support(
   pi: EngineSupport = "unsupported",
   opencode: EngineSupport = "unsupported",
   grok: EngineSupport = "unsupported",
+  antigravity: EngineSupport = "unsupported",
 ): Support {
-  return { claude, codex, pi, "agents-md": prose, cursor: prose, copilot: prose, opencode, grok };
+  return {
+    claude,
+    codex,
+    pi,
+    "agents-md": prose,
+    cursor: prose,
+    copilot: prose,
+    opencode,
+    grok,
+    antigravity,
+  };
 }
 
 const PI_SUPPORT: Readonly<Record<PiParityState, EngineSupport>> = {
@@ -414,6 +425,7 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
         "unsupported",
         "emit",
         "emit",
+        "emit",
       ),
       "No verified native equivalent; emitted everywhere the engine has skills.",
     ),
@@ -439,8 +451,8 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
       { kind: "managed-block", id },
       // Spec 0064: the Claude-only appendix is written for `CLAUDE.md` alone.
       id === "claude-apendice"
-        ? support("emit", "n/a", "n/a", "n/a", "n/a", "n/a")
-        : support("emit", "emit", "emit", "unsupported", "unsupported", "emit"),
+        ? support("emit", "n/a", "n/a", "n/a", "n/a", "n/a", "n/a")
+        : support("emit", "emit", "emit", "unsupported", "unsupported", "emit", "emit"),
       "Prose contract; no verified native equivalent.",
     ),
   ),

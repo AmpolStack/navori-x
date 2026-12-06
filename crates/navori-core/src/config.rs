@@ -1171,7 +1171,7 @@ mod schema {
             .passthrough())
     }
 
-    const ENGINES: [&str; 8] = [
+    const ENGINES: [&str; 9] = [
         "claude",
         "agents-md",
         "cursor",
@@ -1180,6 +1180,7 @@ mod schema {
         "pi",
         "opencode",
         "grok",
+        "antigravity",
     ];
 
     /// `tolerantEnumArray(ENGINES, "claude")`.

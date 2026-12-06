@@ -116,7 +116,7 @@ const SHELL: CommentStyle = CommentStyle::Shell;
 
 /// `ENGINE_OUTPUTS` (marker sources and text roots; `generated` lives in
 /// [`crate::render::ignore_files::ENGINE_OUTPUTS`]).
-const ENGINE_OUTPUTS: [EngineOutputs; 8] = [
+const ENGINE_OUTPUTS: [EngineOutputs; 9] = [
     EngineOutputs {
         engine: "claude",
         markers: &[
@@ -181,6 +181,14 @@ const ENGINE_OUTPUTS: [EngineOutputs; 8] = [
             MarkerSource::Flat(".grok/agents", ".md", HTML),
         ],
         text_dirs: &[".grok"],
+    },
+    EngineOutputs {
+        engine: "antigravity",
+        markers: &[
+            MarkerSource::File(".agents/rules/navori.md", HTML),
+            MarkerSource::Recursive(".agents/skills", ".md", HTML),
+        ],
+        text_dirs: &[".agents"],
     },
 ];
 

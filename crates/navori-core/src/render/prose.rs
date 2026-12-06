@@ -86,10 +86,19 @@ pub const GROK: ProseSpec = ProseSpec {
     user_section: USER_SECTION,
 };
 
+/// Google Antigravity rules (`.agents/rules`), with the required `trigger` frontmatter.
+pub const ANTIGRAVITY: ProseSpec = ProseSpec {
+    engine: "antigravity",
+    dest: ".agents/rules/navori.md",
+    managed_id: "navori-antigravity",
+    header: "---\ntrigger: model_decision\ndescription: Contexto y reglas del proyecto generados por navori.\n---\n\n# Navori — reglas del proyecto\n",
+    user_section: USER_SECTION,
+};
+
 /// The adapter of a prose engine id.
 #[must_use]
 pub fn prose_spec(engine: &str) -> Option<ProseSpec> {
-    [AGENTS_MD, CURSOR, COPILOT, GROK]
+    [AGENTS_MD, CURSOR, COPILOT, GROK, ANTIGRAVITY]
         .into_iter()
         .find(|spec| spec.engine == engine)
 }

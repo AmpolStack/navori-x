@@ -26,6 +26,9 @@ use crate::fs::{Fs, FsError, Syscall, node_message, write_file_atomic};
 use crate::i18n;
 use crate::js_json::{JsObject, JsValue};
 use crate::markers::InjectStatus;
+use crate::render::antigravity::{
+    AntigravityEngineInput, AntigravityPlan, plan_antigravity_engine,
+};
 use crate::render::block_plan::PlanOptions;
 use crate::render::claude::{ClaudeEnginePlan, plan_claude_engine};
 use crate::render::codex_catalog::default_codex_catalog_path;
@@ -167,6 +170,8 @@ pub struct ExtraEngine {
     pub opencode: Option<OpenCodePlan>,
     /// The Grok Terminal UI engine's plan.
     pub grok: Option<GrokPlan>,
+    /// The Google Antigravity engine's plan.
+    pub antigravity: Option<AntigravityPlan>,
     /// The snapshot its write took, when it overwrote an existing file.
     pub backup_path: Option<String>,
 }
@@ -217,6 +222,13 @@ impl ExtraEngine {
                 .map(|w| (w.rel_path.as_str(), w.status.as_str()))
                 .collect();
         }
+        if let Some(antigravity) = &self.antigravity {
+            return antigravity
+                .pending
+                .iter()
+                .map(|w| (w.rel_path.as_str(), w.status.as_str()))
+                .collect();
+        }
         self.plan
             .write
             .iter()
@@ -243,6 +255,9 @@ impl ExtraEngine {
         if let Some(grok) = &self.grok {
             return grok.skipped.iter().collect();
         }
+        if let Some(antigravity) = &self.antigravity {
+            return antigravity.skipped.iter().collect();
+        }
         self.plan.skipped.iter().collect()
     }
 
@@ -260,6 +275,9 @@ impl ExtraEngine {
         }
         if let Some(grok) = &self.grok {
             return &grok.warnings;
+        }
+        if let Some(antigravity) = &self.antigravity {
+            return &antigravity.warnings;
         }
         &self.plan.warnings
     }
@@ -652,6 +670,40 @@ fn commit_grok(
     ))
 }
 
+/// `prepareAntigravityEngine(...).commit()`: one `commitWrites` over the planned files.
+///
+/// # Errors
+/// [`RenderError::Commit`] where the TS throws.
+fn commit_antigravity(
+    apply: &mut Apply<'_>,
+    repo_root: &Path,
+    antigravity: &mut AntigravityPlan,
+    lang: Lang,
+) -> Result<(Option<String>, usize), RenderError> {
+    let input = CommitInput {
+        cwd: repo_root,
+        backup_exclude: &[],
+        dry_run: false,
+        write_last: None,
+        engine_label: Some("Antigravity"),
+        removals_best_effort: false,
+        lang,
+        now: apply.now,
+    };
+    let committed = commit_writes(
+        apply.fs,
+        apply.backups,
+        &mut antigravity.pending,
+        &[],
+        &input,
+    )
+    .map_err(RenderError::Commit)?;
+    Ok((
+        committed.backup_path.map(|p| p.display().to_string()),
+        committed.real_writes,
+    ))
+}
+
 /// `appendCodexTrustHint`'s test: the project or a registered hook still lacks Codex's trust.
 ///
 /// # Errors
@@ -809,10 +861,12 @@ pub fn plan_target(
     let has_claude = engines.iter().any(|e| e == "claude");
     let has_codex = engines.iter().any(|e| e == "codex");
     let has_pi = engines.iter().any(|e| e == "pi");
-    for engine in engines
-        .iter()
-        .filter(|e| !matches!(e.as_str(), "claude" | "codex" | "pi" | "opencode" | "grok"))
-    {
+    for engine in engines.iter().filter(|e| {
+        !matches!(
+            e.as_str(),
+            "claude" | "codex" | "pi" | "opencode" | "grok" | "antigravity"
+        )
+    }) {
         // An engine without an adapter stays the TS's.
         prose_spec(engine).ok_or(RenderError::Delegate)?;
     }
@@ -900,6 +954,7 @@ pub fn plan_target(
             pi: None,
             opencode: None,
             grok: None,
+            antigravity: None,
             backup_path: None,
         };
         let owned_paths = || -> Result<String, RenderError> {
@@ -942,6 +997,19 @@ pub fn plan_target(
             };
             entry.grok =
                 Some(plan_grok_engine(view, &grok_input, lang).map_err(|_| RenderError::Delegate)?);
+        } else if engine == "antigravity" {
+            let preset = load_engine_preset(&config.data, repo_root)?;
+            let input = AntigravityEngineInput {
+                repo_root,
+                config: &config.data,
+                preset: preset.as_ref(),
+                prose_options,
+                ambient_floor: floor.as_deref(),
+                force: options.force,
+            };
+            entry.antigravity = Some(
+                plan_antigravity_engine(view, &input, lang).map_err(|_| RenderError::Delegate)?,
+            );
         } else if engine == "agents-md" && has_codex {
             entry.plan.warnings = vec![i18n::agents_md_redundant_with_codex(lang).to_owned()];
         } else if engine == AGENTS_MD.engine {
@@ -987,11 +1055,15 @@ pub fn commit_target(
             engine.pi.as_mut(),
             engine.opencode.as_mut(),
             engine.grok.as_mut(),
+            engine.antigravity.as_mut(),
         ) {
-            (Some(codex), _, _, _) => commit_codex(apply, repo_root, codex, lang)?,
-            (_, Some(pi), _, _) => commit_pi(apply, repo_root, pi, lang)?,
-            (_, _, Some(opencode), _) => commit_opencode(apply, repo_root, opencode, lang)?,
-            (_, _, _, Some(grok)) => commit_grok(apply, repo_root, grok, lang)?,
+            (Some(codex), _, _, _, _) => commit_codex(apply, repo_root, codex, lang)?,
+            (_, Some(pi), _, _, _) => commit_pi(apply, repo_root, pi, lang)?,
+            (_, _, Some(opencode), _, _) => commit_opencode(apply, repo_root, opencode, lang)?,
+            (_, _, _, Some(grok), _) => commit_grok(apply, repo_root, grok, lang)?,
+            (_, _, _, _, Some(antigravity)) => {
+                commit_antigravity(apply, repo_root, antigravity, lang)?
+            }
             _ => commit_prose(apply, repo_root, &engine.plan, lang)?,
         };
         engine.backup_path = backup;
@@ -1654,6 +1726,40 @@ mod tests {
         let report = human_report(Clack { unicode: false }, ".", &plan);
         assert!(report.contains("engine grok"));
         assert!(report.contains(".grok/agents/orchestrator.md"));
+        Ok(())
+    }
+
+    #[test]
+    fn antigravity_engine_is_listed_in_the_render_report() -> Result<(), String> {
+        let config = read(
+            br#"{"name":"demo","preset":"custom","engines":["antigravity"],"language":"en","plugins":{"engram":{"enabled":true}}}"#,
+        )
+        .map_err(|error| format!("{error:?}"))?;
+        let view = MapView::default();
+        let plan = plan_render(&view, &config, Path::new("."), &RenderOptions::default())
+            .map_err(|error| format!("{error:?}"))?;
+
+        let engine = plan
+            .extra_engines
+            .iter()
+            .find(|engine| engine.engine == "antigravity")
+            .ok_or_else(|| "missing antigravity engine".to_owned())?;
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".agents/rules/navori.md")
+        );
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".agents/mcp_config.json")
+        );
+
+        let report = human_report(Clack { unicode: false }, ".", &plan);
+        assert!(report.contains("engine antigravity"));
+        assert!(report.contains(".agents/rules/navori.md"));
         Ok(())
     }
 }

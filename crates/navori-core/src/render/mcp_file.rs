@@ -24,7 +24,7 @@ pub const MCP_PATH: &str = ".mcp.json";
 /// `McpPlan`: the same three outcomes as the settings plan.
 pub type McpPlan = SettingsPlan;
 
-fn mcp_server(plugin: &LoadedPlugin) -> Option<&JsObject> {
+pub(crate) fn mcp_server(plugin: &LoadedPlugin) -> Option<&JsObject> {
     match &plugin.manifest {
         JsValue::Object(manifest) => match manifest.get("mcpServer") {
             Some(JsValue::Object(server)) => Some(server),
@@ -76,17 +76,17 @@ pub fn build_desired_mcp_servers(enabled: &[LoadedPlugin]) -> Vec<(String, JsVal
 }
 
 /// `NAVORI_MCP_ENTRY_KEYS`: the keys `buildDesiredMcpServers` emits, navori's to set and drop.
-const NAVORI_MCP_ENTRY_KEYS: [&str; 4] = ["command", "args", "env", "alwaysLoad"];
+pub(crate) const NAVORI_MCP_ENTRY_KEYS: [&str; 4] = ["command", "args", "env", "alwaysLoad"];
 
 /// `mergeServerEntry(existing, desired)` (#1448): navori's keys from `desired` in the position the
 /// file had them, a navori key `desired` no longer has dropped, every other key kept (a host's own
 /// switches, like pi's `directTools`), new navori keys last. An entry that is not an object is
 /// replaced.
-fn merge_server_entry(existing: Option<&JsValue>, desired: &JsValue) -> JsValue {
+fn merge_server_entry(existing: Option<&JsValue>, desired: &JsValue, keys: &[&str]) -> JsValue {
     let (Some(JsValue::Object(existing)), JsValue::Object(wanted)) = (existing, desired) else {
         return desired.clone();
     };
-    let is_navori = |key: &JsString| NAVORI_MCP_ENTRY_KEYS.iter().any(|k| key.is(k));
+    let is_navori = |key: &JsString| keys.iter().any(|k| key.is(k));
     let mut out = JsObject::new();
     for (key, value) in existing.ordered() {
         if !is_navori(key) {
@@ -117,7 +117,44 @@ pub fn plan_mcp_registration(
     lang: Lang,
 ) -> Result<McpPlan, SettingsFileDelegate> {
     let desired = build_desired_mcp_servers(enabled);
-    let existing = read_if_exists(view, MCP_PATH).map_err(|_| SettingsFileDelegate)?;
+    let disabled_ids: Vec<String> = disabled
+        .iter()
+        .filter(|plugin| mcp_server(plugin).is_some())
+        .map(LoadedPlugin::manifest_id)
+        .collect();
+    plan_mcp_file(
+        view,
+        MCP_PATH,
+        &desired,
+        &disabled_ids,
+        &NAVORI_MCP_ENTRY_KEYS,
+        floor,
+        force,
+        lang,
+    )
+}
+
+/// The shared body of `planMcpRegistration` and the Antigravity MCP plan: reconcile `path`'s
+/// `mcpServers` with `desired`, dropping `disabled_ids`, and keep navori's stamp rules.
+///
+/// # Errors
+/// [`SettingsFileDelegate`] when the existing file cannot be read, or does not parse and
+/// `force` is off.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the plan needs the destination, the desired entries and the anti-rollback inputs"
+)]
+pub(crate) fn plan_mcp_file(
+    view: &dyn RepoView,
+    path: &str,
+    desired: &[(String, JsValue)],
+    disabled_ids: &[String],
+    entry_keys: &[&str],
+    floor: Option<&str>,
+    force: bool,
+    lang: Lang,
+) -> Result<SettingsPlan, SettingsFileDelegate> {
+    let existing = read_if_exists(view, path).map_err(|_| SettingsFileDelegate)?;
     let mut base = JsObject::new();
     let mut servers = JsObject::new();
     let mut had_servers_key = false;
@@ -142,13 +179,11 @@ pub fn plan_mcp_registration(
     }
 
     // The user's servers, minus disabled navori plugins, plus the enabled ones.
-    for plugin in disabled {
-        if mcp_server(plugin).is_some() {
-            servers.remove(&plugin.manifest_id());
-        }
+    for id in disabled_ids {
+        servers.remove(id.as_str());
     }
-    for (id, entry) in &desired {
-        let merged = merge_server_entry(servers.get(id), entry);
+    for (id, entry) in desired {
+        let merged = merge_server_entry(servers.get(id), entry, entry_keys);
         servers.insert(id.as_str(), merged);
     }
 

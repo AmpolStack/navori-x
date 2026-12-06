@@ -16,7 +16,7 @@ use navori_core::manifest::{Command, Manifest};
 type TestResult = Result<(), Box<dyn Error>>;
 
 const ENTRY: &str = r#"{"schema":2,"commands":[
-    {"path":["render"],"flags":["cwd","dry-run","json","apply","force"],"when":{"engines":["claude","agents-md","cursor","copilot","codex","pi","opencode","grok"]}}
+    {"path":["render"],"flags":["cwd","dry-run","json","apply","force"],"when":{"engines":["claude","agents-md","cursor","copilot","codex","pi","opencode","grok","antigravity"]}}
 ]}"#;
 
 fn manifest() -> Result<Manifest, Box<dyn Error>> {

@@ -1115,6 +1115,65 @@ const GROK_GAPS: &[(&str, ControlState, &str)] = &[
     ),
 ];
 
+/// `ENGINE_CAPABILITIES.antigravity.controls`, the non-`enforced` rows.
+const ANTIGRAVITY_GAPS: &[(&str, ControlState, &str)] = &[
+    (
+        "master-plan",
+        Unsupported,
+        "fase 2 de la spec 0034: la skill no se renderiza y no hay hook de arranque",
+    ),
+    (
+        "plan-gate",
+        Unsupported,
+        "No tool-dispatch hook without an Antigravity plugin; the orchestrator prompt states the workplan rule but nothing blocks a dispatch.",
+    ),
+    (
+        "markdown-ownership",
+        Unsupported,
+        "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+    ),
+    (
+        "handoff-shape",
+        Unsupported,
+        "Antigravity exposes no subagent-stop hook without a plugin, so a malformed impl handoff is not flagged.",
+    ),
+    (
+        "handoff-consumer",
+        Unsupported,
+        "This delivery renders no Antigravity agent to invoke `navx handoff check` before a consumer reads an impl handoff.",
+    ),
+    (
+        "analytic-write-tools",
+        Unsupported,
+        "No subagents are rendered for Antigravity in this delivery.",
+    ),
+    (
+        "local-skill-discovery",
+        Unsupported,
+        "The Antigravity render does not materialize `project.localSkills`, so a listed id is not discoverable under `.agents/skills/`.",
+    ),
+    (
+        "acceptance-evidence",
+        Unsupported,
+        "No host hook records a criterion's run, so there is no Antigravity evidence for `navx plan update` to read.",
+    ),
+    (
+        "repeat-failure-advice",
+        Unsupported,
+        "No hook observes repeated shell failures.",
+    ),
+    (
+        "compact-advice",
+        Unsupported,
+        "No plugin injects context-size advice after a publisher dispatch.",
+    ),
+    (
+        "general-purpose-confirm",
+        Unsupported,
+        "No pre-dispatch hook intercepts Antigravity's default subagent.",
+    ),
+];
+
 /// The prose engines' (`agents-md`, `cursor`, `copilot`) shared table: every control unsupported.
 const PROSE_GAPS: &[(&str, ControlState, &str)] = &[
     (
@@ -1182,6 +1241,7 @@ fn engine_gaps(engine: &str) -> Option<&'static [(&'static str, ControlState, &'
         "pi" => Some(PI_GAPS),
         "opencode" => Some(OPENCODE_GAPS),
         "grok" => Some(GROK_GAPS),
+        "antigravity" => Some(ANTIGRAVITY_GAPS),
         "agents-md" | "cursor" | "copilot" => Some(PROSE_GAPS),
         _ => None,
     }

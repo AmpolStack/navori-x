@@ -446,6 +446,14 @@ export const ENGINE_OUTPUTS: EngineOutputs[] = [
     ],
     textDirs: [".grok"],
   },
+  {
+    engine: "antigravity",
+    markers: [
+      { kind: "file", path: ".agents/rules/navori.md", style: "html" },
+      { kind: "recursive", dir: ".agents/skills", ext: ".md", style: "html" },
+    ],
+    textDirs: [".agents"],
+  },
 ];
 
 /**

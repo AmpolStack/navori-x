@@ -62,6 +62,7 @@ const FIXTURE: OverlapRow = {
     copilot: "emit",
     opencode: "unsupported",
     grok: "unsupported",
+    antigravity: "unsupported",
   },
   nativeEmission: { kind: "settings-patch", detail: "fixture" },
   note: "fixture",

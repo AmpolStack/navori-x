@@ -170,6 +170,7 @@ function nativeRow(overrides: Partial<OverlapRow> = {}): OverlapRow {
       copilot: "n/a",
       opencode: "unsupported",
       grok: "unsupported",
+      antigravity: "unsupported",
     },
     nativeEmission: { kind: "none", detail: "fixture" },
     note: "fixture",
@@ -233,6 +234,7 @@ describe("OverlapRowSchema (D2)", () => {
       copilot: "emit",
       opencode: "unsupported",
       grok: "unsupported",
+      antigravity: "unsupported",
     });
   });
 
@@ -433,6 +435,7 @@ describe("OverlapRowSchema (D2)", () => {
           copilot: "n/a",
           opencode: "unsupported",
           grok: "unsupported",
+          antigravity: "unsupported",
         },
       },
     ],
