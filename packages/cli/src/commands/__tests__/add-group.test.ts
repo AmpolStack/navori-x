@@ -85,4 +85,34 @@ describe("add group:<id>", () => {
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
   });
+
+  it("honors --target and the group targets over the legacy shared root", async () => {
+    const repo = scratch("target-repo");
+    git(repo, ["init", "-q"]);
+    writeSkill(repo, "api-design");
+    commit(repo);
+
+    const cwd = scratch("target-cwd");
+    writeConfig(join(cwd, "navori.config.json"), {
+      name: "demo",
+      preset: "custom",
+      engines: ["opencode"],
+      skillGroups: {
+        backend: {
+          source: localSourceUrl(repo),
+          skills: ["api-design"],
+          targets: ["grok"],
+        },
+      },
+    });
+
+    await runCommand(addCommand, { rawArgs: ["group:backend", "--cwd", cwd] });
+    expect(existsSync(join(cwd, ".grok/skills/api-design/SKILL.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".agents/skills/api-design"))).toBe(false);
+
+    await runCommand(addCommand, {
+      rawArgs: ["group:backend", "--target", "opencode", "--cwd", cwd],
+    });
+    expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
+  });
 });

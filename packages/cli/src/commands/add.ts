@@ -261,6 +261,11 @@ export const addCommand = defineCommand({
       type: "string",
       description: "Engine whose render conditions apply to a skill group (default: opencode)",
     },
+    target: {
+      type: "string",
+      description:
+        "Comma-separated engine roots for the materialized skills (claude, opencode, grok, antigravity...); omitted keeps .agents/skills",
+    },
   },
   async run({ args }) {
     const cwd = resolve(args.cwd ?? process.cwd());
@@ -314,7 +319,18 @@ export const addCommand = defineCommand({
         return;
       }
       try {
-        const result = materializeSkillGroup(cwd, groupId, group, config, engine);
+        const targets = args.target
+          ?.split(",")
+          .map((target) => target.trim())
+          .filter((target) => target.length > 0);
+        const result = materializeSkillGroup(
+          cwd,
+          groupId,
+          group,
+          config,
+          engine,
+          targets === undefined || targets.length === 0 ? undefined : targets,
+        );
         if (result.ref !== group.ref) {
           config.skillGroups = { ...groups, [groupId]: { ...group, ref: result.ref } };
           writeConfig(configPath, config);

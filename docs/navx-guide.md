@@ -238,7 +238,8 @@ En `navori.config.json`:
     "backend": {
       "source": "github:acme/agent-skills",
       "ref": "v1.2.0",
-      "skills": ["api-design", "postgres"]
+      "skills": ["api-design", "postgres"],
+      "targets": ["opencode", "grok"]
     }
   }
 }
@@ -246,6 +247,8 @@ En `navori.config.json`:
 
 - `source` acepta `github:owner/repo`, `https://...`, `ssh://...`, `git@host:path` y `file://`.
 - `ref` es opcional; si falta se usa `HEAD`. El comando guarda después el **SHA** resuelto.
+- `targets` es opcional: roots de engine donde escribir. Sin `targets` se mantiene el root
+  compartido `.agents/skills`.
 - `skills` debe tener al menos una id kebab-case.
 
 Formatos donde busca cada skill:
@@ -255,17 +258,29 @@ skills/<id>/SKILL.md
 <id>/SKILL.md
 skills/<id>.md
 <id>.md
+.claude/skills/<id>/SKILL.md
+.agents/skills/<id>/SKILL.md
+.opencode/skills/<id>/SKILL.md
+.grok/skills/<id>/SKILL.md
+.cursor/skills/<id>/SKILL.md
 ```
 
-No busca roots de engine (`.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills`): el
-repo fuente tiene que exponer el layout neutral de arriba. `--engine` solo cambia las condiciones
-de render del archivo gestionado; no elige el origen ni el destino.
+El layout neutral (`skills/`) tiene prioridad; después se prueban los roots de cada engine.
 
 ### Materializar
 
 ```bash
-navx add group:backend --engine opencode
+navx add group:backend
+navx add group:backend --target opencode,grok
 ```
+
+- Sin `--target` ni `targets` en el config: escribe en `.agents/skills/<id>/`.
+- Con `--target` (coma-separado) o `targets`: escribe en el root de cada engine:
+  - `claude` → `.claude/skills/`
+  - `opencode` → `.opencode/skills/`
+  - `grok` → `.grok/skills/`
+  - `antigravity`, `codex`, `pi` → `.agents/skills/`
+  - `cursor` → `.cursor/skills/`
 
 El comando:
 
@@ -276,16 +291,12 @@ El comando:
 5. envuelve `SKILL.md` en un bloque gestionado;
 6. persiste el SHA en `skillGroups.backend.ref`.
 
-Destino actual: **`.agents/skills/<id>/`**. Ese es el root compartido que leen Codex, Pi y
-Antigravity. OpenCode y Grok usan `.opencode/skills` y `.grok/skills`; si tu engine no lee
-`.agents/skills`, copiá la carpeta al root correspondiente o pedí la extensión del importador.
+### Qué **no** hace todavía
 
-### Qué **no** hace
-
-- No importa `agents/`, `hooks/`, `commands/` ni `mcp.json`.
+- No importa `agents/`, `commands/`, `hooks/` ni MCP.
+- No adapta frontmatter de agentes entre engines.
 - No resuelve dependencias entre skills.
 - No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` cuando cambie el `ref`.
-- No acepta un path local suelto; usá `file://` para un repo local.
 
 Para skills locales del proyecto, en cambio, usá `project.localSkills` y
 `.claude/skills/<id>/SKILL.md` (o el root del engine).
@@ -415,7 +426,7 @@ navx update
 
 # plugins y grupos
 navx add tgrep
-navx add group:backend --engine opencode
+navx add group:backend --target opencode,grok
 navx add npx-skills
 
 # memoria

@@ -472,6 +472,28 @@ describe("NavoriConfigSchema — skillGroups", () => {
     expect(c.skillGroups?.backend).toMatchObject({ ref: "v1" });
   });
 
+  it("accepts optional engine targets and rejects an empty list", () => {
+    const c = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: {
+        backend: {
+          source: "github:acme/skills-backend",
+          skills: ["api-design"],
+          targets: ["opencode", "grok"],
+        },
+      },
+    });
+    expect(c.skillGroups?.backend?.targets).toEqual(["opencode", "grok"]);
+    expect(
+      NavoriConfigSchema.safeParse({
+        ...MINIMAL,
+        skillGroups: {
+          backend: { source: "github:acme/skills", skills: ["a"], targets: [] },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it.each([
     ["empty skills", { backend: { source: "github:acme/skills", skills: [] } }],
     ["empty source", { backend: { source: "", skills: ["a"] } }],

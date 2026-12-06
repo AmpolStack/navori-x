@@ -20,8 +20,35 @@ import { readCliVersion } from "../render/bundled-assets.ts";
 export interface SkillGroupSpec {
   source: string;
   skills: string[];
+  /** Engine roots to materialize into; absent keeps the shared `.agents/skills`. */
+  targets?: string[];
   ref?: string;
 }
+
+/** Source roots scanned for a skill, neutral layout first and provider roots after it. */
+const SKILL_SOURCE_ROOTS = [
+  "",
+  ".claude/skills",
+  ".agents/skills",
+  ".opencode/skills",
+  ".grok/skills",
+  ".cursor/skills",
+] as const;
+
+/** Destination root for each engine; unknown engines keep the shared `.agents/skills`. */
+const SKILL_TARGET_ROOTS: Readonly<Record<string, string>> = {
+  claude: ".claude/skills",
+  codex: ".agents/skills",
+  pi: ".agents/skills",
+  "agents-md": ".agents/skills",
+  antigravity: ".agents/skills",
+  opencode: ".opencode/skills",
+  grok: ".grok/skills",
+  cursor: ".cursor/skills",
+  copilot: ".agents/skills",
+};
+
+const LEGACY_SKILL_ROOT = ".agents/skills";
 
 /** What a materialization wrote and what it refused to overwrite. */
 export interface MaterializedSkillGroup {
@@ -39,6 +66,7 @@ export class SkillGroupError extends Error {
     | "invalid-group"
     | "invalid-source"
     | "invalid-skill"
+    | "invalid-target"
     | "missing-skill"
     | "unsafe-file"
     | "git";
@@ -48,6 +76,7 @@ export class SkillGroupError extends Error {
       | "invalid-group"
       | "invalid-source"
       | "invalid-skill"
+      | "invalid-target"
       | "missing-skill"
       | "unsafe-file"
       | "git",
@@ -126,28 +155,40 @@ function copyTree(source: string, destination: string, skip?: string): void {
   }
 }
 
-/** Locate one selected skill in the checkout: `skills/<id>/SKILL.md`, `<id>/SKILL.md` or a flat file. */
+/** Locate one selected skill in the checkout: neutral `skills/` first, then provider roots. */
 function locateSkill(root: string, id: string): string | null {
-  for (const candidate of [
-    join(root, "skills", id, "SKILL.md"),
-    join(root, id, "SKILL.md"),
-    join(root, "skills", `${id}.md`),
-    join(root, `${id}.md`),
-  ]) {
-    if (existsSync(candidate) && lstatSync(candidate).isFile()) return candidate;
+  for (const base of SKILL_SOURCE_ROOTS) {
+    for (const candidate of [
+      join(root, base, "skills", id, "SKILL.md"),
+      join(root, base, id, "SKILL.md"),
+      join(root, base, "skills", `${id}.md`),
+      join(root, base, `${id}.md`),
+    ]) {
+      if (existsSync(candidate) && lstatSync(candidate).isFile()) return candidate;
+    }
   }
   return null;
 }
 
+/** Destination root for a target engine; legacy `.agents/skills` without an explicit target. */
+function skillRoot(target: string | undefined): string {
+  if (target === undefined) return LEGACY_SKILL_ROOT;
+  return SKILL_TARGET_ROOTS[target] ?? LEGACY_SKILL_ROOT;
+}
+
 /**
  * Resolve a `skillGroups` entry at `group.ref` (or `HEAD`), materialize only its listed skills
- * under `.agents/skills/<id>/`, and return the pinned commit.
+ * into the selected engine roots, and return the pinned commit.
+ *
+ * Source discovery scans the neutral `skills/` layout first, then `.claude/skills`,
+ * `.agents/skills`, `.opencode/skills`, `.grok/skills` and `.cursor/skills`. Without `targets`
+ * (or a `targets` argument) the legacy shared root `.agents/skills` is kept.
  *
  * The clone lives in a throwaway directory and is removed in every path. `SKILL.md` goes through
  * `renderManagedFile`, so an external skill joins the managed-block cycle (hash, version, source)
  * and a user-edited block is skipped instead of overwritten. Supporting files are copied beside it.
  *
- * @throws {SkillGroupError} invalid source/skill, a missing skill, a symlinked asset or a Git failure.
+ * @throws {SkillGroupError} invalid source/skill/target, a missing skill, a symlinked asset or a Git failure.
  */
 export function materializeSkillGroup(
   cwd: string,
@@ -155,6 +196,7 @@ export function materializeSkillGroup(
   group: SkillGroupSpec,
   config: NavoriConfig,
   engine = "opencode",
+  targets?: readonly string[],
 ): MaterializedSkillGroup {
   if (!kebab(groupId)) {
     throw new SkillGroupError("invalid-group", `skill group id is not kebab-case: ${groupId}`);
@@ -173,6 +215,18 @@ export function materializeSkillGroup(
     seen.add(id);
   }
 
+  const requested = targets ?? group.targets;
+  for (const target of requested ?? []) {
+    if (!(target in SKILL_TARGET_ROOTS)) {
+      throw new SkillGroupError(
+        "invalid-target",
+        `unknown skill group target "${target}": use ${Object.keys(SKILL_TARGET_ROOTS).join(", ")}`,
+      );
+    }
+  }
+  const targetList: (string | undefined)[] =
+    requested === undefined || requested.length === 0 ? [undefined] : [...requested];
+
   const url = skillGroupSourceUrl(group.source);
   const work = createTmpDir("navori-skill-group-");
   const root = join(work, "repo");
@@ -183,7 +237,6 @@ export function materializeSkillGroup(
       git(["checkout", "--quiet", "--detach", "FETCH_HEAD"], root);
     }
     const ref = git(["rev-parse", "HEAD"], root);
-    const skillsRoot = resolve(cwd, ".agents", "skills");
     const written: string[] = [];
     const skipped: { path: string; reason: string }[] = [];
 
@@ -195,31 +248,33 @@ export function materializeSkillGroup(
           `skill "${id}" was not found in ${group.source} at ${ref}`,
         );
       }
-      const destination = join(skillsRoot, id);
-      const skillFile = join(destination, "SKILL.md");
-      if (asset.endsWith("SKILL.md")) {
-        copyTree(dirname(asset), destination, "SKILL.md");
-      } else {
-        mkdirSync(destination, { recursive: true });
+      for (const target of targetList) {
+        const destination = join(resolve(cwd, skillRoot(target)), id);
+        const skillFile = join(destination, "SKILL.md");
+        if (asset.endsWith("SKILL.md")) {
+          copyTree(dirname(asset), destination, "SKILL.md");
+        } else {
+          mkdirSync(destination, { recursive: true });
+        }
+        const existing = existsSync(skillFile) ? readFileSync(skillFile, "utf8") : null;
+        const rendered = renderManagedFile({
+          assetPath: asset,
+          existingContent: existing,
+          managedId: `group-${groupId}-${id}`,
+          meta: { source: "@navori/plugin-npx-skills", version: readCliVersion() },
+          config,
+          commentStyle: "html",
+          engine: target ?? engine,
+        });
+        if (rendered.status === "user-modified-skipped") {
+          skipped.push({ path: relative(cwd, skillFile).split("\\").join("/"), reason: "edited" });
+          continue;
+        }
+        if (rendered.status !== "unchanged") {
+          writeFileAtomic(skillFile, rendered.content);
+        }
+        written.push(relative(cwd, skillFile).split("\\").join("/"));
       }
-      const existing = existsSync(skillFile) ? readFileSync(skillFile, "utf8") : null;
-      const rendered = renderManagedFile({
-        assetPath: asset,
-        existingContent: existing,
-        managedId: `group-${groupId}-${id}`,
-        meta: { source: "@navori/plugin-npx-skills", version: readCliVersion() },
-        config,
-        commentStyle: "html",
-        engine,
-      });
-      if (rendered.status === "user-modified-skipped") {
-        skipped.push({ path: relative(cwd, skillFile).split("\\").join("/"), reason: "edited" });
-        continue;
-      }
-      if (rendered.status !== "unchanged") {
-        writeFileAtomic(skillFile, rendered.content);
-      }
-      written.push(relative(cwd, skillFile).split("\\").join("/"));
     }
     written.sort();
     return { ref, written, skipped };

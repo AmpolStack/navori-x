@@ -41,7 +41,7 @@ navx init --full
 | Area | Addition |
 |---|---|
 | Engines | Native Rust adapters for **OpenCode** (`.opencode/`), **Grok Build** (`.grok/`), and **Google Antigravity** (`.agents/`), alongside the original Claude/Codex/Pi/prose targets. |
-| External skills | `skillGroups` in `navori.config.json` and `navx add group:<id>` materialize skills from a pinned Git repository. |
+| External skills | `skillGroups` in `navori.config.json`, `navx add group:<id>` and `--target` materialize selected skills from a pinned Git repository into the provider's root (`.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills`). |
 | Plugin | `npx-skills` registers the external `npx` tool and its install docs. |
 | Memory | An ephemeral journal at `.navori/state/memory/journal.md` plus `navx memory promote` (dry run by default, `--apply --yes` to write to Engram). |
 | Distribution | `@navori-x/cli` with the `navx`, `navx-native-hook`, and `navx-rust` bins; platform packages `@navori-x/cli-<os>-<cpu>`; frozen TypeScript as `@navori-x/legacy`. |

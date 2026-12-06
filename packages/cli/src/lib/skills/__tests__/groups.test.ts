@@ -198,6 +198,72 @@ describe("materializeSkillGroup", () => {
     );
   });
 
+  it("finds skills in provider roots and writes the selected target root", () => {
+    const repo = scratch("provider-repo");
+    git(repo, ["init", "-q"]);
+    const dir = join(repo, ".opencode/skills/api-design");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "SKILL.md"),
+      "---\nname: api-design\ndescription: API design\n---\n\nProvider body.\n",
+    );
+    commit(repo, "provider layout");
+    const cwd = scratch("provider-cwd");
+    const config = NavoriConfigSchema.parse({
+      name: "demo",
+      preset: "custom",
+      engines: ["opencode"],
+    });
+
+    const result = materializeSkillGroup(
+      cwd,
+      "backend",
+      { source: localSourceUrl(repo), skills: ["api-design"], targets: ["opencode"] },
+      config,
+    );
+
+    expect(result.written).toEqual([".opencode/skills/api-design/SKILL.md"]);
+    expect(readFileSync(join(cwd, ".opencode/skills/api-design/SKILL.md"), "utf8")).toContain(
+      "Provider body.",
+    );
+    expect(existsSync(join(cwd, ".agents/skills/api-design"))).toBe(false);
+  });
+
+  it("materializes into every target and accepts a CLI target override", () => {
+    const { source, config } = fixture();
+    const cwd = scratch("multi-target");
+    const result = materializeSkillGroup(
+      cwd,
+      "backend",
+      { source, skills: ["api-design"] },
+      config,
+      "opencode",
+      ["claude", "opencode"],
+    );
+    expect(result.written).toEqual([
+      ".claude/skills/api-design/SKILL.md",
+      ".opencode/skills/api-design/SKILL.md",
+    ]);
+  });
+
+  it("rejects an unknown target engine", () => {
+    const { source, config } = fixture();
+    const cwd = scratch("bad-target");
+    try {
+      materializeSkillGroup(
+        cwd,
+        "backend",
+        { source, skills: ["api-design"] },
+        config,
+        "opencode",
+        ["not-an-engine"],
+      );
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("invalid-target");
+    }
+  });
+
   it("surfaces a Git failure as a git error", () => {
     const { config } = fixture();
     const cwd = scratch("cwd");

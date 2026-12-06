@@ -606,6 +606,11 @@ const SkillGroupSchema = z
     source: z.string().trim().min(1),
     /** Skill ids or paths to materialize from `source`. At least one. */
     skills: z.array(z.string().trim().min(1)).min(1),
+    /**
+     * Engine roots for the materialized skills (`claude`, `opencode`, `grok`...). Omitted keeps
+     * the legacy shared `.agents/skills`; the values are validated by the importer.
+     */
+    targets: z.array(z.string().trim().min(1)).min(1).optional(),
   })
   // `ref` and future selectors are resolved in T2.3; preserve them instead of stripping.
   .passthrough();
