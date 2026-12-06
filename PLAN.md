@@ -166,9 +166,12 @@
 
 ## Fase 3 — Grok Build y Antigravity
 
-- [ ] **T3.1 Spike de formatos**
-  - Documentar Grok Build y Antigravity con fuentes.
-  - Criterio: `docs/grok.md` y `docs/antigravity.md`.
+- [x] **T3.1 Spike de formatos** (`52762d62`)
+  - `docs/grok.md`: Terminal UI vs Agents Window, `AGENTS.md`/`.grok/rules`, `.grok/skills`,
+    `.grok/agents`; se descarta `.cursor/rules/*.mdc` porque Grok no lo lee.
+  - `docs/antigravity.md`: `AGENTS.md`/`.agents/rules` con `trigger`, `.agents/skills`,
+    `.agents/agents`, `.agents/mcp_config.json`, límites y migración de workflows.
+  - Criterio: ambos docs con fuentes oficiales (checked 2026-12-05).
   - Commit: `docs: documentar formatos de grok y antigravity`
 
 - [ ] **T3.2 Engine `grok`**
@@ -226,7 +229,8 @@ bun run typecheck
 
 ## Riesgos abiertos
 
-1. **Grok Build:** formato no documentado en el repo; T3.1 bloqueante.
+1. **Grok Build:** formatos documentados en `docs/grok.md`; falta decidir Terminal UI (`.grok/`) vs
+   Agents Window (`.agents/`) e implementar T3.2.
 2. **Node 26:** el monorepo exige `>=26`; `fnm` lo instala, pero cada shell de test necesita
    `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag o render por config.

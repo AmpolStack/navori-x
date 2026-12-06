@@ -107,13 +107,13 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
-- [ ] Fase 3: `grok` + `antigravity`.
+- [ ] Fase 3: `grok` + `antigravity` — T3.1 documentado (`52762d62`); sigue T3.2.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-Fase 3, T3.1: spike documentado de formatos Grok Build y Antigravity (`docs/grok.md`,
-`docs/antigravity.md`).
+T3.2: engine `grok` en Rust. Destinos según `docs/grok.md`: `.grok/rules/<id>.md`,
+`.grok/skills/<id>/SKILL.md`, `.grok/agents/<id>.md`; no tocar `cursor` ni renderizar `.mdc`.
 
 ## OpenCode (Fase 1)
 
@@ -150,17 +150,18 @@ Fase 3, T3.1: spike documentado de formatos Grok Build y Antigravity (`docs/grok
 - **T2.2** (`859c8731`): schema `skillGroups` en TS y Rust. `source`/`skills` trimmean, al menos una
   skill, id kebab-case y `passthrough` para conservar `ref`; opcional para configs antiguas. Tests
   TS (64) y Rust; schema del sitio regenerado.
-- **Pendiente:** T2.3 resolución de grupos.
-
 - **T2.3** (`e2001886`): resolver nativo Git en `packages/cli/src/lib/skills/groups.ts`; pin de
   `ref`, selección de skills, managed block, copia de soporte y rechazo de symlinks/path traversal.
 - **T2.4** (`9c984c82`): `navx add group:<id> --engine <engine>` materializa el grupo y persiste el
   `ref`; feedback i18n es/en.
 - **T2.5** (`e5ffc47e`): tests de seguridad (traversal, duplicados, repo vacío, symlink, source
   inválido, fallo Git y ref inmutable).
-- **Bloqueo de validación:** `test:assets` completo falla en la suite preexistente `plan-gate`
-  (“continuation publication uncertain”) incluso aislada; los tests nuevos pasan por separado. No se
-  atribuye a T2.3–T2.5.
+
+## Formatos (Fase 3)
+
+- **T3.1** (`52762d62`): `docs/grok.md` y `docs/antigravity.md` con formatos, rutas, frontmatter,
+  límites, mapping de navori y fuentes oficiales (checked 2026-12-05).
+- **Pendiente:** T3.2 engine Grok, T3.3 Antigravity, T3.4 verificación cruzada.
 
 ## Invariantes
 
@@ -195,7 +196,8 @@ wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && ~/.bun/bin/bun run test:assets &
 
 ## Riesgos abiertos
 
-1. **Grok Build:** formato no documentado en el repo; el spike T3.1 es bloqueante.
+1. **Grok Build:** formatos en `docs/grok.md`; falta decidir Terminal UI (`.grok/`) vs Agents Window
+   (`.agents/`) y implementar T3.2.
 2. **Node 26:** `fnm` no cambia el default global; cada shell de test necesita `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag nuevo o render por config.
 4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins; T0.7 es el mayor riesgo de la Fase 0.
