@@ -752,6 +752,12 @@ describe("evaluatePlanGate — escalation after two rejections (R19)", () => {
     // Once the level-2 artifacts exist, the third dispatch is allowed again.
     writeFileSync(join(progressDir(), "solution_demo.md"), "# Solution\n");
     writeFileSync(join(progressDir(), "solution_review_demo.md"), "# Challenge\n");
+    // The contract is "written after the latest rejection pair"; some hosts batch mtime updates
+    // inside the same millisecond, so make the ordering explicit.
+    const after = new Date(Date.now() + 1_000);
+    for (const name of ["solution_demo.md", "solution_review_demo.md"]) {
+      utimesSync(join(progressDir(), name), after, after);
+    }
     const allowed = evaluatePlanGate(payload("implementer", "workplan: demo\nfix A1 again"));
     expect(allowed.decision).toBe("allow");
   });
