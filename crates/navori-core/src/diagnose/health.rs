@@ -116,7 +116,7 @@ const SHELL: CommentStyle = CommentStyle::Shell;
 
 /// `ENGINE_OUTPUTS` (marker sources and text roots; `generated` lives in
 /// [`crate::render::ignore_files::ENGINE_OUTPUTS`]).
-const ENGINE_OUTPUTS: [EngineOutputs; 6] = [
+const ENGINE_OUTPUTS: [EngineOutputs; 7] = [
     EngineOutputs {
         engine: "claude",
         markers: &[
@@ -163,6 +163,15 @@ const ENGINE_OUTPUTS: [EngineOutputs; 6] = [
         engine: "copilot",
         markers: &[MarkerSource::File(".github/copilot-instructions.md", HTML)],
         text_dirs: &[],
+    },
+    EngineOutputs {
+        engine: "opencode",
+        markers: &[
+            MarkerSource::Flat(".opencode/agents", ".md", HTML),
+            MarkerSource::Recursive(".opencode/skills", ".md", HTML),
+            MarkerSource::Flat(".opencode/commands", ".md", HTML),
+        ],
+        text_dirs: &[".opencode"],
     },
 ];
 
@@ -882,6 +891,29 @@ mod tests {
                 ("harnessVersion", DriftKind::Harness),
             ]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn opencode_marker_files_are_scanned_for_drift() -> Result<(), Unmodeled> {
+        let dir =
+            std::env::temp_dir().join(format!("navori-health-opencode-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".opencode/agents")).map_err(|_| Unmodeled)?;
+        std::fs::write(
+            dir.join(".opencode/agents/reviewer.md"),
+            "<!-- navori:managed id=\"reviewer-opencode-base\" version=\"99.0.0\" source=\"@navori/core\" -->\nbody\n<!-- /navori:managed id=\"reviewer-opencode-base\" -->\n",
+        )
+        .map_err(|_| Unmodeled)?;
+        let config = Config {
+            data: crate::js_json::parse(r#"{"engines":["opencode"]}"#).ok_or(Unmodeled)?,
+            warnings: Vec::new(),
+        };
+        let drifts = scan_managed_drift(&dir, &config, &known_drift_sources(&[]), "0.1.0")?;
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(drifts.len(), 1);
+        assert_eq!(drifts[0].file_path, ".opencode/agents/reviewer.md");
+        assert_eq!(drifts[0].kind, DriftKind::Downgrade);
         Ok(())
     }
 }

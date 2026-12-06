@@ -997,6 +997,65 @@ const PI_GAPS: &[(&str, ControlState, &str)] = &[
     ),
 ];
 
+/// `ENGINE_CAPABILITIES.opencode.controls`, the non-`enforced` rows.
+const OPENCODE_GAPS: &[(&str, ControlState, &str)] = &[
+    (
+        "master-plan",
+        Unsupported,
+        "No session-start hook: the render ships no OpenCode plugin, so master-plan context is never injected.",
+    ),
+    (
+        "plan-gate",
+        Unsupported,
+        "No tool-dispatch hook without a plugin; the orchestrator prompt states the rule but nothing blocks a dispatch.",
+    ),
+    (
+        "markdown-ownership",
+        Unsupported,
+        "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+    ),
+    (
+        "handoff-shape",
+        Unsupported,
+        "No subagent-stop hook without a plugin, so a malformed impl handoff is not flagged.",
+    ),
+    (
+        "handoff-consumer",
+        Advisory,
+        "The rendered orchestrator prompt calls `navx handoff check` before a consumer reads an impl handoff; no hook enforces it.",
+    ),
+    (
+        "analytic-write-tools",
+        Advisory,
+        "Each agent file declares its `permissions` list; OpenCode applies those rules, but a shell command can still leave the declared scope.",
+    ),
+    (
+        "local-skill-discovery",
+        Advisory,
+        "`.opencode/skills/<id>/` is OpenCode's native project skill root, but the render does not write it yet.",
+    ),
+    (
+        "acceptance-evidence",
+        Unsupported,
+        "No host hook records a criterion's run, so there is no OpenCode evidence for `navx plan update`.",
+    ),
+    (
+        "repeat-failure-advice",
+        Unsupported,
+        "No hook observes repeated shell failures.",
+    ),
+    (
+        "compact-advice",
+        Unsupported,
+        "No plugin injects context-size advice after a publisher dispatch.",
+    ),
+    (
+        "general-purpose-confirm",
+        Unsupported,
+        "No pre-dispatch hook intercepts OpenCode's `general` subagent.",
+    ),
+];
+
 /// The prose engines' (`agents-md`, `cursor`, `copilot`) shared table: every control unsupported.
 const PROSE_GAPS: &[(&str, ControlState, &str)] = &[
     (
@@ -1062,6 +1121,7 @@ fn engine_gaps(engine: &str) -> Option<&'static [(&'static str, ControlState, &'
         "claude" => Some(CLAUDE_GAPS),
         "codex" => Some(CODEX_GAPS),
         "pi" => Some(PI_GAPS),
+        "opencode" => Some(OPENCODE_GAPS),
         "agents-md" | "cursor" | "copilot" => Some(PROSE_GAPS),
         _ => None,
     }
@@ -2410,6 +2470,26 @@ mod tests {
             prose
                 .iter()
                 .any(|g| g.control == "local-skill-discovery" && g.warn)
+        );
+        let opencode = scan_control_gaps(&config(r#"{"engines":["opencode"]}"#))?;
+        assert_eq!(opencode.len(), 7);
+        assert!(opencode.iter().all(|g| {
+            !matches!(
+                g.control,
+                "plan-gate" | "master-plan" | "local-skill-discovery"
+            )
+        }));
+        let opencode_all = scan_control_gaps(&config(
+            r#"{"engines":["opencode"],"harness":{"planTiers":true,"masterPlan":true,"scribeOwnsMarkdown":true},"project":{"localSkills":["a"]}}"#,
+        ))?;
+        assert_eq!(opencode_all.len(), 11);
+        assert!(opencode_all.iter().any(|g| {
+            g.control == "local-skill-discovery" && g.state == ControlState::Advisory
+        }));
+        assert!(
+            opencode_all
+                .iter()
+                .any(|g| { g.control == "plan-gate" && g.state == ControlState::Unsupported })
         );
         assert_eq!(
             scan_control_gaps(&config(r#"{"engines":["nope"]}"#)),

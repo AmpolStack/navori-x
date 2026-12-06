@@ -402,6 +402,84 @@ fn opencode_render_runs_natively_and_lists_its_files() -> TestResult {
     Ok(())
 }
 
+/// A second `render --apply` over OpenCode is a no-op: the first one backs up what it overwrites
+/// and the second writes nothing.
+#[test]
+fn opencode_apply_is_idempotent_and_backs_up() -> TestResult {
+    let dir = scratch("opencode-apply")?;
+    let repo = dir.join("repo");
+    let home = dir.join("home");
+    let backups = dir.join("backups");
+    for path in [&repo, &home.join(".navori"), &backups] {
+        fs::create_dir_all(path)?;
+    }
+    fs::write(
+        repo.join("navori.config.json"),
+        r#"{"name":"demo","preset":"custom","engines":["opencode"],"language":"en","gitignoreHarness":"full"}"#,
+    )?;
+    fs::write(repo.join(".gitignore"), "node_modules/\n")?;
+    let canonical = fs::canonicalize(&repo)?;
+    fs::write(
+        home.join(".navori/registry.json"),
+        format!(r#"{{"repos":[{{"path":{canonical:?},"name":"demo"}}]}}"#),
+    )?;
+    let run = || {
+        Process::new(env!("CARGO_BIN_EXE_navori-rust"))
+            .args(["render", "--apply"])
+            .current_dir(&repo)
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+            .env("HOME", &home)
+            .env("NAVORI_BACKUP_ROOT", &backups)
+            .env("NAVORI_TS_CLI", dir.join("missing/index.js"))
+            .env("NO_COLOR", "1")
+            .stdin(Stdio::null())
+            .output()
+    };
+    let first = run()?;
+    let stdout = String::from_utf8(first.stdout)?;
+    assert_eq!(first.status.code(), Some(0), "{stdout}");
+    assert!(repo.join(".opencode/agents/orchestrator.md").is_file());
+    assert!(
+        !snapshot(&backups)?.is_empty(),
+        "the hand-written .gitignore is backed up"
+    );
+    let doctor = Process::new(env!("CARGO_BIN_EXE_navori-rust"))
+        .arg("doctor")
+        .current_dir(&repo)
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME", &home)
+        .env("NAVORI_BACKUP_ROOT", &backups)
+        .env("NAVORI_TS_CLI", dir.join("missing/index.js"))
+        .env("NO_COLOR", "1")
+        .stdin(Stdio::null())
+        .output()?;
+    let doctor_out = String::from_utf8(doctor.stdout)?;
+    assert_eq!(doctor.status.code(), Some(0), "{doctor_out}");
+    assert!(
+        !doctor_out.to_lowercase().contains("managed drift"),
+        "doctor reports no drift after apply: {doctor_out}"
+    );
+    let after_first = snapshot(&repo)?;
+    let backups_first = snapshot(&backups)?;
+
+    let second = run()?;
+    let stdout = String::from_utf8(second.stdout)?;
+    assert_eq!(second.status.code(), Some(0), "{stdout}");
+    assert_eq!(
+        snapshot(&repo)?,
+        after_first,
+        "a second apply writes nothing"
+    );
+    assert_eq!(
+        snapshot(&backups)?,
+        backups_first,
+        "a second apply takes no backup"
+    );
+    Ok(())
+}
+
 /// With `claude` among the engines, `render`, `sync --dry-run` and `remove` stay native: the
 /// decoy TS CLI (exit 97, writes a marker) never runs.
 #[test]

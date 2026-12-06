@@ -27,7 +27,7 @@ pub const PRETTIERIGNORE_MANAGED_ID: &str = "prettierignore-harness";
 
 /// `engineOwnedPaths` input per engine of `ENGINE_OUTPUTS`, in its order: marker files and
 /// directories, then `textDirs`, then `generated`.
-pub const ENGINE_OUTPUTS: [(&str, &[&str]); 6] = [
+pub const ENGINE_OUTPUTS: [(&str, &[&str]); 7] = [
     (
         "claude",
         &[
@@ -66,6 +66,15 @@ pub const ENGINE_OUTPUTS: [(&str, &[&str]); 6] = [
     ("agents-md", &["AGENTS.md"]),
     ("cursor", &[".cursor/rules/navori.mdc", ".cursor"]),
     ("copilot", &[".github/copilot-instructions.md"]),
+    (
+        "opencode",
+        &[
+            ".opencode/agents",
+            ".opencode/skills",
+            ".opencode/commands",
+            ".opencode",
+        ],
+    ),
 ];
 
 /// The TS throws (an unreadable destination), or reads a `package.json` Rust does not model.
