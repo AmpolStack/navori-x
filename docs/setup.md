@@ -221,6 +221,8 @@ $repo = (wsl -d Ubuntu wslpath -a $PWD.Path).Trim()
 wsl -d Ubuntu -- bash -lc "git clone '$repo' ~/navori-x-wsl"
 wsl -d Ubuntu -- bash -lc 'curl -fsSL https://bun.sh/install | bash'
 wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && ~/.bun/bin/bun install --frozen-lockfile'
+# The test-preservation specs need a merge-base with dev; CI has origin/dev.
+wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && { git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/UlisesCm/navori-harness.git; } && git fetch upstream dev && git branch -f dev upstream/dev'
 ```
 
 Run the Unix gates there:
@@ -231,9 +233,8 @@ wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && cargo fmt --check && cargo clipp
 ```
 
 The clone contains committed changes only; commit before cloning, or `git pull` inside
-`~/navori-x-wsl`. `bun check` also runs `check:tests-preserved`, which looks for `origin/dev` or
-`dev`; in a clone from a local path, add the upstream repository and a local `dev` ref first, or run
-that check with `--base upstream/dev`.
+`~/navori-x-wsl`. The `dev` ref is required by the test-preservation specs that `test:assets` and
+`bun check` run; the setup above creates it.
 
 ## 6. Troubleshooting
 
