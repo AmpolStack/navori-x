@@ -39,10 +39,13 @@ Todo lo demás se hereda de upstream. La lógica de managed blocks, markers, bac
 
 ## Oráculo TS↔Rust
 
-- `opencode` no tiene adaptador en el TS congelado: su render vive en Rust. Se excluye del oráculo
-  TS↔Rust y se cubre con un golden Rust-only en
-  `crates/navori-oracle-tests/tests/opencode_golden.rs` (snapshot `tests/golden/opencode.snap`).
-- `grok` y `antigravity` seguirán la misma regla cuando lleguen.
+- `opencode`, `grok` y `antigravity` no tienen adaptador en el TS congelado: su render vive en
+  Rust. Se excluyen del oráculo TS↔Rust y se cubren con goldens Rust-only
+  (`opencode_golden.rs`/`opencode.snap` y `new_engines_golden.rs`/`grok.snap` +
+  `antigravity.snap`).
+- `navx memory promote` es una extensión de CLI del fork: no está en `ROOT_COMMANDS` ni en el
+  golden de superficie del TS congelado; su contrato vive en `docs/memory-governance.md` y en
+  `crates/navori-cli/tests/memory*.rs`.
 - La exclusión es explícita y documentada aquí, nunca por omisión: el engine sigue en `ENGINES` y en
   la puerta nativa de `render`.
 

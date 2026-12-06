@@ -196,22 +196,24 @@
 
 ## Fase 4 — Memoria gobernada (extensión)
 
-- [ ] **T4.1 Auditar la write-gate**
-  - Revisar `engram-write-guard.sh` y `engram-grant-policy.ts`.
-  - Criterio: `docs/memory-governance.md` con la matriz rol→herramienta.
+- [x] **T4.1 Auditar la write-gate** (`a3e7e77e`)
+  - `docs/memory-governance.md`: matriz rol→herramienta derivada de `engramGrantsByRole()`,
+    aplicación en Claude (tools) y Codex (hook), fallback y límites.
   - Commit: `docs: documentar la write-gate de engram`
 
-- [ ] **T4.2 Journal efímero**
-  - `.navori/state/memory/journal.md` ignorado por git.
+- [x] **T4.2 Journal efímero** (`9f04b39a`)
+  - `.navori/state/memory/journal.md` bajo `.navori/state/`, ya ignorado por git.
+  - `navori_core::memory`: parseo/escritura del journal y slug de topic.
   - Commit: `feat(memory): añadir journal efímero`
 
-- [ ] **T4.3 `navx memory promote`**
-  - `crates/navori-cli/src/memory.rs` + `commands.rs` / `parser.rs`.
-  - Dry-run por defecto; `--apply` con confirmación; nunca desde hooks.
+- [x] **T4.3 `navx memory promote`** (`4f928ac0`)
+  - `crates/navori-cli/src/memory.rs` + `NATIVE` / `ported.json`.
+  - Dry-run por defecto; `--apply` exige `--yes`; `engram save` por candidato; fallo deja el
+    journal intacto; un hook no puede promover.
   - Commit: `feat(cli): añadir memory promote con write-gate`
 
-- [ ] **T4.4 Tests de no-escritura**
-  - Falla si `render`, `sync` o un hook intentan escribir en Engram.
+- [x] **T4.4 Tests de no-escritura** (`f279584d`)
+  - `memory_no_write.rs`: `render`, `sync` y hooks con un `engram` falso no escriben.
   - Commit: `test(memory): impedir escrituras automáticas`
 
 ---

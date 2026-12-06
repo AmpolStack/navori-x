@@ -107,14 +107,15 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
-- [ ] Fase 3: `grok` + `antigravity` — completa: T3.1 (`52762d62`), T3.2 (`b43c2896`),
-  T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`); sigue Fase 4.
-- [ ] Fase 4: memoria gobernada.
+- [x] Fase 3: `grok` + `antigravity` — completa: T3.1 (`52762d62`), T3.2 (`b43c2896`),
+  T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`).
+- [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
+  y T4.4 (`f279584d`).
 
 ## Siguiente tarea
 
-T4.1: auditar la write-gate de Engram (`engram-write-guard.sh` y `engram-grant-policy.ts`) y
-documentar la matriz rol→herramienta en `docs/memory-governance.md`.
+Fase 4 completa. Queda T0.7 (renombrado de distribución a `@navori-x/cli`), el rebase contra
+`upstream/main` y la verificación cruzada final del gate completo en el clone WSL-native.
 
 ## OpenCode (Fase 1)
 
@@ -201,6 +202,31 @@ documentar la matriz rol→herramienta en `docs/memory-governance.md`.
   `config_parity` verdes (el refactor de MCP conserva el comportamiento de Claude).
 - Windows: `typecheck` y `gen:schemas` OK; `native-overlap` + `engine-capabilities` 80/80.
 - Sin cambio de comportamiento en `cursor`.
+
+## Memoria gobernada (Fase 4)
+
+- **T4.1** (`a3e7e77e`): `docs/memory-governance.md` con la matriz rol→herramienta derivada de
+  `engramGrantsByRole()`, el fallback (intersección de subagentes: solo lectura) y las rutas de
+  aplicación (Claude `tools:`, Codex `engram-write-guard.sh`).
+- **T4.2** (`9f04b39a`): `navori_core::memory` define `JOURNAL_PATH`
+  (`.navori/state/memory/journal.md`, ya bajo `.navori/state/`), parsea bloques `## título` con
+  metadatos `project`/`type`/`topic` y genera el slug del topic. Test: el journal está cubierto
+  por `EPHEMERAL_HARNESS_PATHS`.
+- **T4.3** (`4f928ac0`): `navx memory promote` dry-run por defecto; `--apply` exige `--yes` y
+  escribe cada candidato con `engram save`; un fallo deja el journal intacto; con
+  `NAVORI_HOOK_IMPL`/`NAVORI_HOOK_ENGINE` se niega (exit 2). El comando queda fuera de
+  `ROOT_COMMANDS` para no romper el golden de superficie TS; se documenta en su lugar.
+- **T4.4** (`f279584d`): `memory_no_write.rs` pone un `engram` falso en `PATH` y comprueba que
+  `render`, `sync` y `hook engram-write-guard` no invocan `engram save`.
+
+### Validación Fase 4 (2026-12-06)
+
+- `cargo test -p navori-core --lib memory`: 6 passed / 0 failed.
+- `cargo test -p navori-cli --test memory --test memory_no_write`: 3 passed / 0 failed.
+- `cargo fmt --check` y `cargo clippy -p navori-core -p navori-cli --all-targets -- -D warnings`:
+  OK.
+- Usa el `engram` real solo en `--apply --yes`; sin binario, el comando falla sin tocar el
+  journal.
 
 ## Invariantes
 
