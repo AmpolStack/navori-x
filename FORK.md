@@ -37,6 +37,15 @@ Todo lo demás se hereda de upstream. La lógica de managed blocks, markers, bac
 4. Resolver conflictos **dentro** de un bloque gestionado con `navx render --apply`, nunca editando el bloque a mano.
 5. Registrar en `MEMORY.md` la base de cada release y el resultado del rebase.
 
+## Oráculo TS↔Rust
+
+- `opencode` no tiene adaptador en el TS congelado: su render vive en Rust. Se excluye del oráculo
+  TS↔Rust y se cubre con un golden Rust-only en
+  `crates/navori-oracle-tests/tests/opencode_golden.rs` (snapshot `tests/golden/opencode.snap`).
+- `grok` y `antigravity` seguirán la misma regla cuando lleguen.
+- La exclusión es explícita y documentada aquí, nunca por omisión: el engine sigue en `ENGINES` y en
+  la puerta nativa de `render`.
+
 ## Reglas de contribución
 
 - Conventional Commits (`conventional-es`), un commit por tarea.
