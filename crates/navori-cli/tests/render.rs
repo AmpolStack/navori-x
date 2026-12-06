@@ -16,7 +16,7 @@ use navori_core::manifest::{Command, Manifest};
 type TestResult = Result<(), Box<dyn Error>>;
 
 const ENTRY: &str = r#"{"schema":2,"commands":[
-    {"path":["render"],"flags":["cwd","dry-run","json","apply","force"],"when":{"engines":["claude","agents-md","cursor","copilot","codex","pi"]}}
+    {"path":["render"],"flags":["cwd","dry-run","json","apply","force"],"when":{"engines":["claude","agents-md","cursor","copilot","codex","pi","opencode"]}}
 ]}"#;
 
 fn manifest() -> Result<Manifest, Box<dyn Error>> {
@@ -143,6 +143,14 @@ fn the_config_decides_before_any_output() -> TestResult {
         ),
         (
             r#"{"name":"demo","preset":"custom","engines":["pi"]}"#,
+            true,
+        ),
+        (
+            r#"{"name":"demo","preset":"custom","engines":["opencode"]}"#,
+            true,
+        ),
+        (
+            r#"{"name":"demo","preset":"custom","engines":["claude","opencode"]}"#,
             true,
         ),
         // Spec 0059 T19, T20: every engine, alone or beside Claude.
@@ -347,6 +355,50 @@ fn render_without_apply_performs_no_real_operation() -> TestResult {
     registry("old")?;
     let out = run(&["render", "--apply"])?;
     assert!(!String::from_utf8(out.stdout)?.contains("core: (embedded)"));
+    Ok(())
+}
+
+/// `engines: ["opencode"]` is inside the native subset and its preview lists the files without
+/// writing them.
+#[test]
+fn opencode_render_runs_natively_and_lists_its_files() -> TestResult {
+    let dir = scratch("opencode-preview")?;
+    let repo = dir.join("repo");
+    let home = dir.join("home");
+    let backups = dir.join("backups");
+    for path in [&repo, &home.join(".navori"), &backups] {
+        fs::create_dir_all(path)?;
+    }
+    fs::write(
+        repo.join("navori.config.json"),
+        r#"{"name":"demo","preset":"custom","engines":["opencode"],"language":"en"}"#,
+    )?;
+    let out = Process::new(env!("CARGO_BIN_EXE_navori-rust"))
+        .args(["render", "--json"])
+        .current_dir(&repo)
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME", &home)
+        .env("NAVORI_BACKUP_ROOT", &backups)
+        .env("NAVORI_TS_CLI", dir.join("missing/index.js"))
+        .env("NO_COLOR", "1")
+        .stdin(Stdio::null())
+        .output()?;
+    let stdout = String::from_utf8(out.stdout)?;
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    assert!(
+        stdout.contains(".opencode/agents/orchestrator.md"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains(".opencode/skills/verify-before-done/SKILL.md"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains(".opencode/commands/resolve-ticket.md"),
+        "{stdout}"
+    );
+    assert!(!repo.join(".opencode").exists(), "a preview must not write");
     Ok(())
 }
 

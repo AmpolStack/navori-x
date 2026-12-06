@@ -352,6 +352,21 @@ mod tests {
     }
 
     #[test]
+    fn on_open_code_keeps_only_its_block() -> TestResult {
+        let config = config("")?;
+        let rendered = crate::render::plan::condition_orchestration(
+            "<!-- navori:if onOpenCode -->opencode<!-- /navori:if -->\
+             <!-- navori:if onClaude -->claude<!-- /navori:if -->",
+            &config,
+            "opencode",
+        )
+        .map_err(|error| error.0)?;
+        assert!(rendered.contains("opencode"));
+        assert!(!rendered.contains("claude"));
+        Ok(())
+    }
+
+    #[test]
     fn sdd_off_drops_the_spec_bootstrap_skill_and_its_command() -> TestResult {
         let view = MapView::default();
         let plan = plan(&view, &config(r#","sdd":{"enabled":false}"#)?)?;

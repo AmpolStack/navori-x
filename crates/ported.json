@@ -6,7 +6,7 @@
     {
       "path": ["render"],
       "flags": ["cwd", "dry-run", "json", "apply", "force"],
-      "when": { "engines": ["claude", "agents-md", "cursor", "copilot", "codex", "pi"] }
+      "when": { "engines": ["claude", "agents-md", "cursor", "copilot", "codex", "pi", "opencode"] }
     },
     { "path": ["adopt"], "flags": ["apply", "cwd"] },
     { "path": ["scan"], "flags": ["cwd", "yes"] },

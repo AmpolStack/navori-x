@@ -290,6 +290,7 @@ pub fn condition_orchestration(
             "onCodex" => engine == "codex",
             "onClaude" => engine == "claude",
             "onPi" => engine == "pi",
+            "onOpenCode" => engine == "opencode",
             // The layered shape (spec 0064): Claude, or `agents-md` next to Pi.
             "onLayered" => {
                 engine == "claude" || (engine == "agents-md" && engines_include(config, "pi"))
