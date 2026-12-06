@@ -72,6 +72,10 @@
       "name": "@navori/plugin-gh",
       "version": "0.0.1",
     },
+    "packages/plugins/npx-skills": {
+      "name": "@navori/plugin-npx-skills",
+      "version": "0.0.1",
+    },
     "packages/plugins/tgrep": {
       "name": "@navori/plugin-tgrep",
       "version": "0.0.1",
@@ -311,6 +315,8 @@
     "@navori/plugin-engram": ["@navori/plugin-engram@workspace:packages/plugins/engram"],
 
     "@navori/plugin-gh": ["@navori/plugin-gh@workspace:packages/plugins/gh"],
+
+    "@navori/plugin-npx-skills": ["@navori/plugin-npx-skills@workspace:packages/plugins/npx-skills"],
 
     "@navori/plugin-tgrep": ["@navori/plugin-tgrep@workspace:packages/plugins/tgrep"],
 
