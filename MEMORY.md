@@ -148,8 +148,8 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Fases 0–4 completas y gate completo verde en el clone WSL-native. Queda el rebase contra
-`upstream/main` cuando el usuario lo autorice (operación destructiva).
+Fases 0–4 completas y gate completo verde en el clone WSL-native. `upstream/main` sigue en
+`90fe7994` (0 commits nuevos), así que no hay rebase que hacer; repetirlo cuando upstream avance.
 
 ## OpenCode (Fase 1)
 
