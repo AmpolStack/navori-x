@@ -236,10 +236,12 @@ bun run typecheck
 
 ## Riesgos abiertos
 
-1. **Grok Build:** formatos documentados en `docs/grok.md`; falta decidir Terminal UI (`.grok/`) vs
-   Agents Window (`.agents/`) e implementar T3.2.
-2. **Node 26:** el monorepo exige `>=26`; `fnm` lo instala, pero cada shell de test necesita
+1. **Grok Build:** Terminal UI implementada en `.grok/` y verificada con golden; la Agents Window
+   (`.agents/skills` + `.cursor/agents`) queda fuera para no pisar a Codex/Pi.
+2. **Antigravity:** este delivery no renderiza `.agents/agents`; los subagentes quedan para una
+   extensión posterior.
+3. **Node 26:** el monorepo exige `>=26`; `fnm` lo instala, pero cada shell de test necesita
    `fnm use 26` (o el hook `fnm env --use-on-cd`).
-3. **`render --engine`:** no existe upstream; decidir flag o render por config.
-4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins.
-5. **Oráculo:** la exclusión de los engines nuevos debe quedar explícita.
+4. **`render --engine`:** no existe upstream; decidir flag o render por config.
+5. **Packaging:** el renombrado toca `build.rs`, postinstall y bins.
+6. **Oráculo:** la exclusión de los engines nuevos debe quedar explícita.
