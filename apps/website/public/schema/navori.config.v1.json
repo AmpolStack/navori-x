@@ -34,7 +34,8 @@
           "cursor",
           "copilot",
           "codex",
-          "pi"
+          "pi",
+          "opencode"
         ]
       }
     },

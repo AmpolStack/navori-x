@@ -60,6 +60,7 @@ const FIXTURE: OverlapRow = {
     "agents-md": "emit",
     cursor: "emit",
     copilot: "emit",
+    opencode: "unsupported",
   },
   nativeEmission: { kind: "settings-patch", detail: "fixture" },
   note: "fixture",

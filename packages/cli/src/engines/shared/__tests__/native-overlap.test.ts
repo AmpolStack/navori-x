@@ -168,6 +168,7 @@ function nativeRow(overrides: Partial<OverlapRow> = {}): OverlapRow {
       "agents-md": "n/a",
       cursor: "n/a",
       copilot: "n/a",
+      opencode: "unsupported",
     },
     nativeEmission: { kind: "none", detail: "fixture" },
     note: "fixture",
@@ -229,6 +230,7 @@ describe("OverlapRowSchema (D2)", () => {
       "agents-md": "emit",
       cursor: "emit",
       copilot: "emit",
+      opencode: "unsupported",
     });
   });
 
@@ -427,6 +429,7 @@ describe("OverlapRowSchema (D2)", () => {
           "agents-md": "n/a",
           cursor: "n/a",
           copilot: "n/a",
+          opencode: "unsupported",
         },
       },
     ],

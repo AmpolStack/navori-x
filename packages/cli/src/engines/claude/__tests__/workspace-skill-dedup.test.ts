@@ -28,6 +28,7 @@ const NATIVE_ROW: OverlapRow = {
     "agents-md": "emit",
     cursor: "emit",
     copilot: "emit",
+    opencode: "emit",
   },
   nativeEmission: { kind: "none", detail: "fixture" },
   note: "fixture",

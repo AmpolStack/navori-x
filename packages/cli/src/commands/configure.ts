@@ -27,6 +27,7 @@ export const ENGINE_OPTIONS = [
   { value: "cursor", label: "Cursor (.cursor/rules/)" },
   { value: "copilot", label: "Copilot (.github/copilot-instructions.md)" },
   { value: "pi", label: "Pi (.pi/ — extension, agents, hooks; requires Pi >= 1.1.0)" },
+  { value: "opencode", label: "OpenCode (.opencode/ — agents, skills, commands)" },
 ];
 
 type EngineId = (typeof ENGINES)[number];
@@ -347,7 +348,7 @@ const prTargetSubCommand = defineCommand({
 const enginesSubCommand = defineCommand({
   meta: {
     name: "engines",
-    description: "Add or remove target engines (claude / agents-md / cursor / copilot / codex)",
+    description: "Add or remove target engines",
   },
   args: {
     cwd: { type: "string", description: "Directory (default: cwd)" },

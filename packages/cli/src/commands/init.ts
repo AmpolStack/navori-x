@@ -168,6 +168,7 @@ export const ENGINE_OPTIONS = [
   { value: "cursor", label: "Cursor (.cursor/rules/)" },
   { value: "copilot", label: "Copilot (.github/copilot-instructions.md)" },
   { value: "pi", label: "Pi (.pi/ — extension, agents, hooks; requires Pi >= 1.1.0)" },
+  { value: "opencode", label: "OpenCode (.opencode/ — agents, skills, commands)" },
 ];
 
 type EngineId = (typeof ENGINES)[number];

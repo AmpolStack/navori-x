@@ -311,8 +311,9 @@ function support(
   codex: EngineSupport,
   prose: EngineSupport,
   pi: EngineSupport = "unsupported",
+  opencode: EngineSupport = "unsupported",
 ): Support {
-  return { claude, codex, pi, "agents-md": prose, cursor: prose, copilot: prose };
+  return { claude, codex, pi, "agents-md": prose, cursor: prose, copilot: prose, opencode };
 }
 
 const PI_SUPPORT: Readonly<Record<PiParityState, EngineSupport>> = {
@@ -397,7 +398,8 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
   ...ROSTER_AGENTS.map(({ id }) =>
     complementa(
       { kind: "agent", id },
-      support("emit", "emit", "n/a"),
+      // OpenCode renders agents too, so it is the one non-prose engine outside Claude/Codex.
+      support("emit", "emit", "n/a", "unsupported", "emit"),
       "No verified native equivalent; emitted everywhere the engine has agents.",
     ),
   ),
@@ -408,6 +410,8 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
         "emit",
         inEngineScope(WORKFLOW_SKILL_ENGINES[id], "codex") ? "emit" : "unsupported",
         "n/a",
+        "unsupported",
+        "emit",
       ),
       "No verified native equivalent; emitted everywhere the engine has skills.",
     ),

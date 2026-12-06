@@ -491,6 +491,79 @@ const CODEX_ANALYTIC_WRITE_TOOLS = sameForEveryRole(["sandbox:danger-full-access
 const PROSE_ANALYTIC_WRITE_TOOLS = sameForEveryRole([]);
 
 /**
+ * opencode: agent files declare `permissions` instead of Claude's `tools:` list, so the
+ * write-capable pair is the edit (write/patch) and shell actions, for all four roles.
+ */
+const OPENCODE_ANALYTIC_WRITE_TOOLS = sameForEveryRole(["edit", "shell"]);
+
+/**
+ * opencode will render agents, skills and commands once the engine lands; it ships no plugin,
+ * so every hook-based control stays unenforced. Declared one by one (not shared with a prose
+ * table) because opencode is designed to render agents: calling it a prose engine would
+ * misstate `analytic-write-tools` and the skill root.
+ */
+const OPENCODE_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Object.freeze({
+  "master-plan": {
+    state: "unsupported",
+    reason:
+      "No session-start hook: the render ships no opencode plugin, so master-plan context " +
+      "is never injected when a session starts.",
+  },
+  "plan-gate": {
+    state: "unsupported",
+    reason:
+      "No tool-dispatch hook without a plugin; the orchestrator prompt states the workplan " +
+      "rule but nothing blocks a dispatch.",
+  },
+  "markdown-ownership": {
+    state: "unsupported",
+    reason: "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+  },
+  "handoff-shape": {
+    state: "unsupported",
+    reason:
+      "OpenCode exposes no subagent-stop hook without a plugin, so a malformed impl handoff " +
+      "is not flagged.",
+  },
+  "handoff-consumer": {
+    state: "advisory",
+    reason:
+      "The rendered orchestrator prompt calls `navx handoff check` before a scribe or " +
+      "reviewer consumes an existing impl handoff; no hook enforces it.",
+  },
+  "analytic-write-tools": {
+    state: "advisory",
+    reason:
+      "Each agent file declares its `permissions` list; OpenCode applies those rules, but " +
+      "nothing guarantees a shell command stays inside the declared scope.",
+  },
+  "local-skill-discovery": {
+    state: "advisory",
+    reason:
+      "`.opencode/skills/<id>/` is OpenCode's native project skill root, but the OpenCode " +
+      "render does not write it yet, so a `project.localSkills` id is not discoverable today.",
+  },
+  "acceptance-evidence": {
+    state: "unsupported",
+    reason:
+      "No host hook records a criterion's run, so there is no OpenCode evidence for " +
+      "`navx plan update` to read.",
+  },
+  "repeat-failure-advice": {
+    state: "unsupported",
+    reason: "No hook observes repeated shell failures.",
+  },
+  "compact-advice": {
+    state: "unsupported",
+    reason: "No plugin injects context-size advice after a publisher dispatch.",
+  },
+  "general-purpose-confirm": {
+    state: "unsupported",
+    reason: "No pre-dispatch hook intercepts OpenCode's `general` subagent.",
+  },
+});
+
+/**
  * The three prose engines (`agents-md`, `cursor`, `copilot`) share one render
  * path and, with it, an identical control table — same rationale as
  * `PROSE_ENGINE_UNSUPPORTED_SURFACES` above.
@@ -972,6 +1045,39 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapabilities>>
           "Appends a visible entry at the end of the agent run; it never sets continue, so it cannot force another model request.",
       },
     ],
+  },
+  opencode: {
+    id: "opencode",
+    label: "OpenCode (.opencode/)",
+    ownsAgentsMd: false,
+    unsupportedSurfaces: [
+      {
+        surface: "defensive-hooks",
+        reason:
+          "OpenCode loads hooks through a plugin; the render ships no OpenCode plugin, so none " +
+          "of the shared defensive or quality-gate hook scripts run under this engine.",
+      },
+      {
+        surface: "permission-rules",
+        reason:
+          "settings.json permission rules are Claude Code's; the render writes no " +
+          "opencode.json `permissions`, and agent-file rules only scope that agent.",
+      },
+      {
+        surface: "per-agent-model",
+        reason:
+          "config.models.* holds Claude aliases (opus/sonnet/haiku); OpenCode needs " +
+          "provider/model#variant, so the render omits `model` and the session model applies.",
+      },
+      {
+        surface: "plugin-blocks",
+        reason:
+          "Plugin blocks assume Claude Code infrastructure (hooks, settings.json); the " +
+          "OpenCode render skips them.",
+      },
+    ],
+    controls: OPENCODE_CONTROLS,
+    analyticWriteTools: OPENCODE_ANALYTIC_WRITE_TOOLS,
   },
   "agents-md": {
     id: "agents-md",

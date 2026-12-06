@@ -1143,7 +1143,15 @@ mod schema {
             .passthrough())
     }
 
-    const ENGINES: [&str; 6] = ["claude", "agents-md", "cursor", "copilot", "codex", "pi"];
+    const ENGINES: [&str; 7] = [
+        "claude",
+        "agents-md",
+        "cursor",
+        "copilot",
+        "codex",
+        "pi",
+        "opencode",
+    ];
 
     /// `tolerantEnumArray(ENGINES, "claude")`.
     fn engines(value: &JsValue) -> Parsed {

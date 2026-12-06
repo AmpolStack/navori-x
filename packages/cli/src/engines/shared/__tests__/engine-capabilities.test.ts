@@ -200,6 +200,11 @@ describe("master-plan control", () => {
         state: "advisory",
         reason: expect.stringContaining("SessionStart"),
       });
+    } else if (engine === "opencode") {
+      expect(declaration).toMatchObject({
+        state: "unsupported",
+        reason: expect.stringContaining("No session-start hook"),
+      });
     } else {
       expect(declaration).toEqual({
         state: "unsupported",
