@@ -1381,7 +1381,7 @@ interface AddCmdStrings {
   groupFailed: (message: string) => string;
   sourceMissingLink: string;
   sourceScanning: (link: string) => string;
-  sourceScanned: (ref: string, skills: string) => string;
+  sourceScanned: (ref: string, assets: string) => string;
   sourceCatalog: (
     skills: string,
     agents: string,
@@ -1389,10 +1389,11 @@ interface AddCmdStrings {
     hooks: string,
     mcp: string,
   ) => string;
-  sourceAgentsPending: (count: string) => string;
   sourceNotImportedYet: string;
-  sourceNoSkills: (link: string) => string;
+  sourceNoAssets: (link: string) => string;
   sourceSelectSkills: string;
+  sourceSelectAgents: string;
+  sourceSelectCommands: string;
   sourceSelectTargets: string;
   sourceImported: (id: string, files: string) => string;
   sourceFailed: (message: string) => string;
@@ -2626,16 +2627,15 @@ const CMD_ES: CmdStrings = {
     groupFailed: (message) => `Falló el grupo de skills: ${message}`,
     sourceMissingLink: "Falta el link: usá 'navori add source <link>'",
     sourceScanning: (link) => `Explorando ${link}...`,
-    sourceScanned: (ref, skills) => `Fuente leída en ${ref}: ${skills} skill(s) encontradas`,
+    sourceScanned: (ref, assets) => `Fuente leída en ${ref}: ${assets} asset(s) encontrados`,
     sourceCatalog: (skills, agents, commands, hooks, mcp) =>
       `Catálogo: ${skills} skill(s), ${agents} agente(s), ${commands} comando(s), ${hooks} hook(s), ${mcp} MCP`,
-    sourceAgentsPending: (count) =>
-      `${count} agente(s) detectados; su importación llega en T5.3 y no se escribió nada.`,
     sourceNotImportedYet:
-      "Comandos, hooks y MCP se listan pero todavía no se importan: quedan para T5.4.",
-    sourceNoSkills: (link) =>
-      `La fuente ${link} no tiene skills importables; probá con agentes/comandos cuando estén soportados.`,
+      "Hooks y MCP se listan pero no se importan: quedan para T5.5 con opt-in explícito.",
+    sourceNoAssets: (link) => `La fuente ${link} no tiene skills, agentes ni comandos importables.`,
     sourceSelectSkills: "Skills a importar",
+    sourceSelectAgents: "Agentes a importar",
+    sourceSelectCommands: "Comandos a importar",
     sourceSelectTargets: "Roots destino",
     sourceImported: (id, files) => `Fuente '${id}' registrada e importada: ${files} archivo(s)`,
     sourceFailed: (message) => `Falló la fuente externa: ${message}`,
@@ -4069,16 +4069,15 @@ const CMD_EN: CmdStrings = {
     groupFailed: (message) => `Skill group failed: ${message}`,
     sourceMissingLink: "Missing link: use 'navori add source <link>'",
     sourceScanning: (link) => `Scanning ${link}...`,
-    sourceScanned: (ref, skills) => `Source read at ${ref}: ${skills} skill(s) found`,
+    sourceScanned: (ref, assets) => `Source read at ${ref}: ${assets} asset(s) found`,
     sourceCatalog: (skills, agents, commands, hooks, mcp) =>
       `Catalog: ${skills} skill(s), ${agents} agent(s), ${commands} command(s), ${hooks} hook(s), ${mcp} MCP`,
-    sourceAgentsPending: (count) =>
-      `${count} agent(s) detected; their import lands in T5.3 and nothing was written.`,
     sourceNotImportedYet:
-      "Commands, hooks and MCP are listed but not imported yet: they land in T5.4.",
-    sourceNoSkills: (link) =>
-      `Source ${link} has no importable skills; try agents/commands once supported.`,
+      "Hooks and MCP are listed but not imported: they land in T5.5 with explicit opt-in.",
+    sourceNoAssets: (link) => `Source ${link} has no importable skills, agents or commands.`,
     sourceSelectSkills: "Skills to import",
+    sourceSelectAgents: "Agents to import",
+    sourceSelectCommands: "Commands to import",
     sourceSelectTargets: "Destination roots",
     sourceImported: (id, files) => `Source '${id}' registered and imported: ${files} file(s)`,
     sourceFailed: (message) => `External source failed: ${message}`,

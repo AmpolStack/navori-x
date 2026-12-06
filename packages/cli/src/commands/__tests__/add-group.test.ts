@@ -116,10 +116,20 @@ describe("add group:<id>", () => {
     expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
   });
 
-  it("explores a source with --yes and imports its skills", async () => {
+  it("explores a source with --yes and imports its skills, agents and commands", async () => {
     const repo = scratch("source-repo");
     git(repo, ["init", "-q"]);
     writeSkill(repo, "api-design");
+    mkdirSync(join(repo, ".claude/agents"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/agents/reviewer.md"),
+      "---\nname: reviewer\ndescription: Review code\ntools: Read, Bash\n---\n\nReview body.\n",
+    );
+    mkdirSync(join(repo, ".opencode/commands"), { recursive: true });
+    writeFileSync(
+      join(repo, ".opencode/commands/plan.md"),
+      "---\ndescription: Plan work\n---\n\nPlan body.\n",
+    );
     const sha = commit(repo);
 
     const cwd = scratch("source-cwd");
@@ -135,10 +145,18 @@ describe("add group:<id>", () => {
 
     const groupId = sourceSlug(localSourceUrl(repo));
     expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".opencode/agents/reviewer.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".opencode/commands/plan.md"))).toBe(true);
+    expect(readFileSync(join(cwd, ".opencode/agents/reviewer.md"), "utf8")).toContain(
+      "mode: subagent",
+    );
+    expect(readFileSync(join(cwd, ".opencode/commands/plan.md"), "utf8")).toContain("Plan body.");
     expect(readConfig(join(cwd, "navori.config.json")).skillGroups?.[groupId]).toMatchObject({
       source: localSourceUrl(repo),
       ref: sha,
       skills: ["api-design"],
+      agents: ["reviewer"],
+      commands: ["plan"],
       targets: ["opencode"],
     });
   });

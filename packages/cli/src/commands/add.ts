@@ -322,7 +322,12 @@ export const addCommand = defineCommand({
         const spin = p.spinner();
         spin.start(ta.sourceScanning(link));
         catalog = scanSkillSource(link);
-        spin.stop(ta.sourceScanned(catalog.ref, String(catalog.skills.length)));
+        spin.stop(
+          ta.sourceScanned(
+            catalog.ref,
+            String(catalog.skills.length + catalog.agents.length + catalog.commands.length),
+          ),
+        );
       } catch (error) {
         p.cancel(ta.sourceFailed(error instanceof SkillGroupError ? error.message : String(error)));
         process.exitCode = 1;
@@ -338,14 +343,11 @@ export const addCommand = defineCommand({
           String(catalog.mcp.length),
         ),
       );
-      if (catalog.agents.length > 0) {
-        p.log.warn(ta.sourceAgentsPending(String(catalog.agents.length)));
-      }
-      if (catalog.commands.length > 0 || catalog.hooks.length > 0 || catalog.mcp.length > 0) {
+      if (catalog.hooks.length > 0 || catalog.mcp.length > 0) {
         p.log.warn(ta.sourceNotImportedYet);
       }
-      if (catalog.skills.length === 0) {
-        p.cancel(ta.sourceNoSkills(link));
+      if (catalog.skills.length + catalog.agents.length + catalog.commands.length === 0) {
+        p.cancel(ta.sourceNoAssets(link));
         process.exitCode = 1;
         return;
       }
@@ -360,23 +362,61 @@ export const addCommand = defineCommand({
         : config.engines.filter((engine) => availableTargets.includes(engine));
 
       let skills = catalog.skills.map((skill) => skill.id);
+      let agents = catalog.agents.map((agent) => agent.id);
+      let commands = catalog.commands.map((command) => command.id);
       let targets = selectedTargets;
       if (!args.yes) {
-        const chosen = await p.multiselect({
+        const chosenSkills = await p.multiselect({
           message: ta.sourceSelectSkills,
           options: catalog.skills.map((skill) => ({
             value: skill.id,
             label: `${skill.id}${skill.root === "" ? "" : ` (${skill.root})`}`,
           })),
           initialValues: skills,
-          required: true,
+          required: false,
         });
-        if (p.isCancel(chosen)) {
+        if (p.isCancel(chosenSkills)) {
           p.cancel(ta.cancelled);
           process.exitCode = 1;
           return;
         }
-        skills = chosen as string[];
+        skills = chosenSkills as string[];
+
+        if (catalog.agents.length > 0) {
+          const chosenAgents = await p.multiselect({
+            message: ta.sourceSelectAgents,
+            options: catalog.agents.map((agent) => ({
+              value: agent.id,
+              label: `${agent.id} (${agent.root})`,
+            })),
+            initialValues: agents,
+            required: false,
+          });
+          if (p.isCancel(chosenAgents)) {
+            p.cancel(ta.cancelled);
+            process.exitCode = 1;
+            return;
+          }
+          agents = chosenAgents as string[];
+        }
+
+        if (catalog.commands.length > 0) {
+          const chosenCommands = await p.multiselect({
+            message: ta.sourceSelectCommands,
+            options: catalog.commands.map((command) => ({
+              value: command.id,
+              label: `${command.id} (${command.root})`,
+            })),
+            initialValues: commands,
+            required: false,
+          });
+          if (p.isCancel(chosenCommands)) {
+            p.cancel(ta.cancelled);
+            process.exitCode = 1;
+            return;
+          }
+          commands = chosenCommands as string[];
+        }
 
         const chosenTargets = await p.multiselect({
           message: ta.sourceSelectTargets,
@@ -398,6 +438,8 @@ export const addCommand = defineCommand({
         source: link,
         ref: catalog.ref,
         skills,
+        agents,
+        commands,
         ...(targets.length > 0 ? { targets } : {}),
       };
       const nextConfig = { ...config, skillGroups: { ...groups, [groupId]: group } };
@@ -412,6 +454,7 @@ export const addCommand = defineCommand({
           args.engine ?? "opencode",
           targets.length > 0 ? targets : undefined,
         );
+        for (const warning of result.warnings) p.log.warn(warning);
         p.log.success(ta.sourceImported(groupId, String(result.written.length)));
         p.outro(ta.done);
         return;
@@ -456,6 +499,7 @@ export const addCommand = defineCommand({
           writeConfig(configPath, config);
         }
         p.log.success(ta.groupMaterialized(groupId, result.ref, String(result.written.length)));
+        for (const warning of result.warnings) p.log.warn(warning);
         p.outro(ta.done);
         return;
       } catch (error) {

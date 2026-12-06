@@ -13,16 +13,32 @@ import { pathToFileURL } from "node:url";
 
 import type { NavoriConfig } from "../config/config.ts";
 import { renderManagedFile } from "../../engines/shared/render-managed-file.ts";
+import {
+  formatFrontmatterField,
+  parseFrontmatterFields,
+  splitFrontmatter,
+  splitToolList,
+} from "../render/frontmatter.ts";
 import { createTmpDir, writeFileAtomic } from "../primitives/atomic.ts";
 import { readCliVersion } from "../render/bundled-assets.ts";
 
 /** One `skillGroups.<id>` entry. */
 export interface SkillGroupSpec {
   source: string;
-  skills: string[];
-  /** Engine roots to materialize into; absent keeps the shared `.agents/skills`. */
+  skills?: string[];
+  agents?: string[];
+  commands?: string[];
+  /** Engine roots to materialize into; absent keeps the shared `.agents` roots. */
   targets?: string[];
   ref?: string;
+}
+
+/** One source asset materialized (or skipped) by a group. */
+export interface MaterializedAsset {
+  /** Repo-relative path written. */
+  path: string;
+  /** Why it was kept instead of overwritten. */
+  reason?: string;
 }
 
 /** Source roots scanned for a skill, neutral layout first and provider roots after it. */
@@ -49,6 +65,20 @@ const SKILL_TARGET_ROOTS: Readonly<Record<string, string>> = {
 };
 
 const LEGACY_SKILL_ROOT = ".agents/skills";
+
+/** Destination root for agents per engine; engines without Markdown agents are omitted. */
+const AGENT_TARGET_ROOTS: Readonly<Record<string, string>> = {
+  claude: ".claude/agents",
+  opencode: ".opencode/agents",
+  grok: ".grok/agents",
+  cursor: ".cursor/agents",
+};
+
+/** Destination root for commands per engine; Grok/Antigravity have no project command file. */
+const COMMAND_TARGET_ROOTS: Readonly<Record<string, string>> = {
+  claude: ".claude/commands",
+  opencode: ".opencode/commands",
+};
 
 /** Provider roots scanned for agents; `.agents` is the shared Markdown root. */
 const AGENT_SOURCE_ROOTS = [
@@ -102,10 +132,12 @@ export interface SourceCatalog {
 export interface MaterializedSkillGroup {
   /** Commit SHA the group was resolved at; the caller persists it as `ref`. */
   ref: string;
-  /** Repo-relative `SKILL.md` paths written, sorted. */
+  /** Repo-relative paths written, sorted. */
   written: string[];
   /** Files kept because the user edited their managed block. */
   skipped: { path: string; reason: string }[];
+  /** Assets skipped because the target engine has no portable format. */
+  warnings: string[];
 }
 
 /** Why a group could not be materialized. */
@@ -216,6 +248,74 @@ function locateSkill(root: string, id: string): string | null {
     }
   }
   return null;
+}
+
+/** Locate one agent/command Markdown file by id in the provider roots. */
+function locateMarkdown(
+  root: string,
+  id: string,
+  bases: readonly string[],
+  nested?: string,
+): string | null {
+  for (const base of bases) {
+    const candidates = [join(root, base, `${id}.md`)];
+    if (nested !== undefined) candidates.push(join(root, base, id, nested));
+    for (const candidate of candidates) {
+      if (existsSync(candidate) && lstatSync(candidate).isFile()) return candidate;
+    }
+  }
+  return null;
+}
+
+/** OpenCode `permissions` derived from Claude's `tools:` list, same intent as the Rust adapter. */
+function opencodePermissions(tools: readonly string[]): string {
+  const has = (tool: string): boolean => tools.includes(tool);
+  const deny = (action: string): string =>
+    `  - action: ${action}\n    resource: "*"\n    effect: deny`;
+  const rules: string[] = [];
+  if (!has("Write") && !has("Edit")) rules.push(deny("edit"));
+  if (!has("Bash")) rules.push(deny("shell"));
+  if (!has("Agent")) rules.push(deny("subagent"));
+  if (!has("WebFetch")) rules.push(deny("webfetch"));
+  if (!has("WebSearch")) rules.push(deny("websearch"));
+  return rules.join("\n");
+}
+
+/** Rewrite an agent's frontmatter for the destination engine; `null` means unsupported. */
+function agentForTarget(raw: string, id: string, target: string): string | null {
+  if (target === "claude" || target === "cursor") return raw;
+  const split = splitFrontmatter(raw);
+  const fields = parseFrontmatterFields(split.frontmatter);
+  const description = fields.description ?? id;
+  const tools = splitToolList(fields.tools ?? "");
+  const frontmatter: string[] = [];
+  if (target === "opencode") {
+    frontmatter.push(formatFrontmatterField("description", description));
+    frontmatter.push(
+      formatFrontmatterField("mode", id === "orchestrator" ? "primary" : "subagent"),
+    );
+    if (fields.maxTurns !== undefined) {
+      frontmatter.push(formatFrontmatterField("steps", fields.maxTurns));
+    }
+    const permissions = opencodePermissions(tools);
+    if (permissions !== "") {
+      frontmatter.push(formatFrontmatterField("permissions", `\n${permissions}`));
+    }
+  } else if (target === "grok") {
+    frontmatter.push(formatFrontmatterField("name", id));
+    frontmatter.push(formatFrontmatterField("description", description));
+    if (!tools.includes("Write") && !tools.includes("Edit")) {
+      frontmatter.push(formatFrontmatterField("readonly", "true"));
+    }
+  } else {
+    return null;
+  }
+  return `---\n${frontmatter.join("\n")}\n---\n\n${split.body.trimStart()}`;
+}
+
+/** Commands are Markdown in Claude/OpenCode; the other engines have no project command file. */
+function commandForTarget(raw: string, target: string): string | null {
+  return target === "claude" || target === "opencode" ? raw : null;
 }
 
 /** Destination root for a target engine; legacy `.agents/skills` without an explicit target. */
@@ -370,19 +470,27 @@ export function materializeSkillGroup(
   if (!kebab(groupId)) {
     throw new SkillGroupError("invalid-group", `skill group id is not kebab-case: ${groupId}`);
   }
-  if (group.skills.length === 0) {
-    throw new SkillGroupError("invalid-group", `skill group "${groupId}" lists no skills`);
+  const skills = group.skills ?? [];
+  const agents = group.agents ?? [];
+  const commands = group.commands ?? [];
+  if (skills.length + agents.length + commands.length === 0) {
+    throw new SkillGroupError("invalid-group", `skill group "${groupId}" lists no assets`);
   }
-  const seen = new Set<string>();
-  for (const id of group.skills) {
-    if (!kebab(id)) {
-      throw new SkillGroupError("invalid-skill", `skill id is not kebab-case: ${id}`);
+  const validateIds = (kind: string, ids: readonly string[]): void => {
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (!kebab(id)) {
+        throw new SkillGroupError("invalid-skill", `${kind} id is not kebab-case: ${id}`);
+      }
+      if (seen.has(id)) {
+        throw new SkillGroupError("invalid-skill", `duplicate ${kind} id: ${id}`);
+      }
+      seen.add(id);
     }
-    if (seen.has(id)) {
-      throw new SkillGroupError("invalid-skill", `duplicate skill id: ${id}`);
-    }
-    seen.add(id);
-  }
+  };
+  validateIds("skill", skills);
+  validateIds("agent", agents);
+  validateIds("command", commands);
 
   const requested = targets ?? group.targets;
   for (const target of requested ?? []) {
@@ -399,6 +507,43 @@ export function materializeSkillGroup(
   const url = skillGroupSourceUrl(group.source);
   const work = createTmpDir("navori-skill-group-");
   const root = join(work, "repo");
+  const written: string[] = [];
+  const skipped: { path: string; reason: string }[] = [];
+  const warnings: string[] = [];
+
+  const writeManaged = (
+    destination: string,
+    assetPath: string,
+    managedId: string,
+    target: string | undefined,
+    transform?: (text: string) => string | null,
+  ): void => {
+    mkdirSync(dirname(destination), { recursive: true });
+    const existing = existsSync(destination) ? readFileSync(destination, "utf8") : null;
+    const rendered = renderManagedFile({
+      assetPath,
+      existingContent: existing,
+      managedId,
+      meta: { source: "@navori/plugin-npx-skills", version: readCliVersion() },
+      config,
+      commentStyle: "html",
+      engine: target ?? engine,
+      ...(transform === undefined
+        ? {}
+        : {
+            transform: (text: string) => transform(text) ?? text,
+          }),
+    });
+    if (rendered.status === "user-modified-skipped") {
+      skipped.push({ path: relative(cwd, destination).split("\\").join("/"), reason: "edited" });
+      return;
+    }
+    if (rendered.status !== "unchanged") {
+      writeFileAtomic(destination, rendered.content);
+    }
+    written.push(relative(cwd, destination).split("\\").join("/"));
+  };
+
   try {
     git(["clone", "--quiet", "--depth", "1", url, root]);
     if (group.ref) {
@@ -406,10 +551,8 @@ export function materializeSkillGroup(
       git(["checkout", "--quiet", "--detach", "FETCH_HEAD"], root);
     }
     const ref = git(["rev-parse", "HEAD"], root);
-    const written: string[] = [];
-    const skipped: { path: string; reason: string }[] = [];
 
-    for (const id of group.skills) {
+    for (const id of skills) {
       const asset = locateSkill(root, id);
       if (!asset) {
         throw new SkillGroupError(
@@ -425,28 +568,62 @@ export function materializeSkillGroup(
         } else {
           mkdirSync(destination, { recursive: true });
         }
-        const existing = existsSync(skillFile) ? readFileSync(skillFile, "utf8") : null;
-        const rendered = renderManagedFile({
-          assetPath: asset,
-          existingContent: existing,
-          managedId: `group-${groupId}-${id}`,
-          meta: { source: "@navori/plugin-npx-skills", version: readCliVersion() },
-          config,
-          commentStyle: "html",
-          engine: target ?? engine,
-        });
-        if (rendered.status === "user-modified-skipped") {
-          skipped.push({ path: relative(cwd, skillFile).split("\\").join("/"), reason: "edited" });
-          continue;
-        }
-        if (rendered.status !== "unchanged") {
-          writeFileAtomic(skillFile, rendered.content);
-        }
-        written.push(relative(cwd, skillFile).split("\\").join("/"));
+        writeManaged(skillFile, asset, `group-${groupId}-${id}`, target);
       }
     }
+
+    for (const id of agents) {
+      const asset = locateMarkdown(root, id, AGENT_SOURCE_ROOTS, "agent.md");
+      if (!asset) {
+        throw new SkillGroupError(
+          "missing-skill",
+          `agent "${id}" was not found in ${group.source} at ${ref}`,
+        );
+      }
+      let wrote = false;
+      for (const target of targetList) {
+        if (target === undefined || !(target in AGENT_TARGET_ROOTS)) {
+          warnings.push(
+            `agent "${id}" skipped for ${target ?? "no target"}: no Markdown agent root`,
+          );
+          continue;
+        }
+        const destination = join(resolve(cwd, AGENT_TARGET_ROOTS[target]!), `${id}.md`);
+        const transform = (text: string): string | null => agentForTarget(text, id, target);
+        if (transform(readFileSync(asset, "utf8")) === null) {
+          warnings.push(`agent "${id}" skipped for ${target}: unsupported agent format`);
+          continue;
+        }
+        writeManaged(destination, asset, `group-${groupId}-agent-${id}`, target, transform);
+        wrote = true;
+      }
+      if (!wrote && targetList.length > 0) {
+        warnings.push(`agent "${id}" was not written to any target`);
+      }
+    }
+
+    for (const id of commands) {
+      const asset = locateMarkdown(root, id, COMMAND_SOURCE_ROOTS);
+      if (!asset) {
+        throw new SkillGroupError(
+          "missing-skill",
+          `command "${id}" was not found in ${group.source} at ${ref}`,
+        );
+      }
+      for (const target of targetList) {
+        if (target === undefined || !(target in COMMAND_TARGET_ROOTS)) {
+          warnings.push(`command "${id}" skipped for ${target ?? "no target"}: no command root`);
+          continue;
+        }
+        const destination = join(resolve(cwd, COMMAND_TARGET_ROOTS[target]!), `${id}.md`);
+        writeManaged(destination, asset, `group-${groupId}-command-${id}`, target, (text) =>
+          commandForTarget(text, target),
+        );
+      }
+    }
+
     written.sort();
-    return { ref, written, skipped };
+    return { ref, written, skipped, warnings };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

@@ -604,16 +604,23 @@ const SkillGroupSchema = z
   .object({
     /** `github:owner/repo`, an HTTPS Git URL or a local path; resolution lands in T2.3. */
     source: z.string().trim().min(1),
-    /** Skill ids or paths to materialize from `source`. At least one. */
-    skills: z.array(z.string().trim().min(1)).min(1),
+    /** Skill ids or paths to materialize from `source`. */
+    skills: z.array(z.string().trim().min(1)).default([]),
+    /** Agent ids to materialize from `source`. */
+    agents: z.array(z.string().trim().min(1)).default([]),
+    /** Command ids to materialize from `source`. */
+    commands: z.array(z.string().trim().min(1)).default([]),
     /**
-     * Engine roots for the materialized skills (`claude`, `opencode`, `grok`...). Omitted keeps
-     * the legacy shared `.agents/skills`; the values are validated by the importer.
+     * Engine roots for the materialized assets (`claude`, `opencode`, `grok`...). Omitted keeps
+     * the legacy shared `.agents` roots; the values are validated by the importer.
      */
     targets: z.array(z.string().trim().min(1)).min(1).optional(),
   })
   // `ref` and future selectors are resolved in T2.3; preserve them instead of stripping.
-  .passthrough();
+  .passthrough()
+  .refine((group) => group.skills.length + group.agents.length + group.commands.length > 0, {
+    message: "a skill group needs at least one skill, agent or command",
+  });
 
 const SkillGroupsSchema = z.record(
   z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "skill group id must be kebab-case"),

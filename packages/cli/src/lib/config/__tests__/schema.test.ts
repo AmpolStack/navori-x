@@ -494,6 +494,24 @@ describe("NavoriConfigSchema — skillGroups", () => {
     ).toBe(false);
   });
 
+  it("accepts an agents-only or commands-only group", () => {
+    const agents = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: {
+        reviewers: { source: "github:acme/agents", agents: ["reviewer"] },
+        commands: { source: "github:acme/commands", commands: ["plan"] },
+      },
+    });
+    expect(agents.skillGroups?.reviewers?.agents).toEqual(["reviewer"]);
+    expect(agents.skillGroups?.commands?.commands).toEqual(["plan"]);
+    expect(
+      NavoriConfigSchema.safeParse({
+        ...MINIMAL,
+        skillGroups: { empty: { source: "github:acme/empty" } },
+      }).success,
+    ).toBe(false);
+  });
+
   it.each([
     ["empty skills", { backend: { source: "github:acme/skills", skills: [] } }],
     ["empty source", { backend: { source: "", skills: ["a"] } }],

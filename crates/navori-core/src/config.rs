@@ -935,14 +935,12 @@ mod schema {
     }
 
     fn skill_group(value: &JsValue) -> Parsed {
-        Ok(Shape::new(value)?
+        let parsed = Shape::new(value)?
             .required("source", trimmed_non_empty)?
-            .required("skills", |v| {
-                let parsed = array_of(v, trimmed_non_empty)?;
-                match &parsed {
-                    JsValue::Array(items) if items.is_empty() => Err(Invalid),
-                    _ => Ok(parsed),
-                }
+            .defaulted("skills", empty_array(), |v| array_of(v, trimmed_non_empty))?
+            .defaulted("agents", empty_array(), |v| array_of(v, trimmed_non_empty))?
+            .defaulted("commands", empty_array(), |v| {
+                array_of(v, trimmed_non_empty)
             })?
             .optional("targets", |v| {
                 let parsed = array_of(v, trimmed_non_empty)?;
@@ -951,7 +949,16 @@ mod schema {
                     _ => Ok(parsed),
                 }
             })?
-            .passthrough())
+            .passthrough();
+        let JsValue::Object(object) = &parsed else {
+            return Err(Invalid);
+        };
+        let empty =
+            |key: &str| matches!(object.get(key), Some(JsValue::Array(items)) if items.is_empty());
+        if empty("skills") && empty("agents") && empty("commands") {
+            return Err(Invalid);
+        }
+        Ok(parsed)
     }
 
     fn skill_groups(value: &JsValue) -> Parsed {
@@ -1279,15 +1286,21 @@ mod tests {
         let parsed = read(minimal).map_err(|error| format!("{error:?}"))?;
         assert!(parsed.warnings.is_empty());
 
-        let valid = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["api-design"],"targets":["opencode","grok"],"ref":"v1"}}}"#;
+        let valid = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["api-design"],"agents":["reviewer"],"commands":["plan"],"targets":["opencode","grok"],"ref":"v1"}}}"#;
         let parsed = read(valid).map_err(|error| format!("{error:?}"))?;
         let text = parsed.data.stringify(Some(0)).ok_or("unstringifiable")?;
         assert!(text.contains("\"skillGroups\""));
+        assert!(text.contains("\"agents\""));
+        assert!(text.contains("\"commands\""));
         assert!(text.contains("\"targets\""));
         assert!(text.contains("\"ref\""));
 
+        let agents_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"agents":{"source":"github:acme/skills","agents":["reviewer"]}}}"#;
+        assert!(read(agents_only).is_ok());
+
         for invalid in [
             r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":[]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","agents":[],"commands":[]}}}"#,
             r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["a"],"targets":[]}}}"#,
             r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"","skills":["a"]}}}"#,
             r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"Back End":{"source":"github:acme/skills","skills":["a"]}}}"#,
