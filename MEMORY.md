@@ -7,6 +7,8 @@
 - **Rama de trabajo:** `feat/navx`
 - **Binario:** `navx` · **Paquete:** `navori` (el renombrado a `@navori-x/cli` se difiere a T0.7)
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
+- **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (privado), rama `feat/navx`.
+- **Release:** `v0.13.0-navx.1` (prerelease) con los tres tarballs.
 
 ## Decisiones
 
@@ -111,6 +113,20 @@ Validado sobre `feat/navx` en `d2054617`.
   `ProvidedContext` se movió a `vitest.context.ts`, importado por setup y globalSetup.
 - En Windows siguen sin ser ejecutables los tests de empaquetado que usan scripts de shell o
   symlinks; la verificación equivalente se hizo en WSL.
+
+### Publicación (2026-12-06)
+
+- Repo remoto: `AmpolStack/navori-x` (privado), default `feat/navx`.
+- `bun.lock` actualizado con `packages/plugins/npx-skills` (`ec33b8c9`); sin él
+  `bun install --frozen-lockfile` fallaba y el legacy no se podía construir.
+- `packaging/legacy.json` queda atado al tarball construido desde `106ce8fb`
+  (`a2ccaf22`/`72a9350c`); `dist-assemble check-pin` pasa.
+- Manifests ensamblados apuntan a `https://github.com/AmpolStack/navori-x` (`0277fd01`).
+- Release `v0.13.0-navx.1` (prerelease):
+  `navori-x-cli-0.13.0.tgz`, `navori-x-cli-linux-x64-0.13.0.tgz`,
+  `navori-x-legacy-0.13.0.tgz`.
+- No se publicó en npm: falta un token/registro del scope `@navori-x`; los tarballs están en la
+  release.
 
 ## Arquitectura 0.13 (mapa real)
 

@@ -56,6 +56,8 @@
     y `build.rs` lee ese paquete fuente.
   - Criterio: `npm pack` produce `navori-x-cli-0.13.0.tgz` con nombre `@navori-x/cli`, bin `navx` y
     el postinstall enlaza el binario; verificado con un ensamblado local.
+  - Publicado: repo `AmpolStack/navori-x` (privado) y release prerelease `v0.13.0-navx.1` con los
+    tarballs de `@navori-x/cli`, `@navori-x/cli-linux-x64` y `@navori-x/legacy`.
   - Commit: `feat: publicar el fork como @navori-x/cli`
 
 - [x] **T0.6 Guardia de no-colisión** (`d8e634a0`)
