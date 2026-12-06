@@ -335,6 +335,12 @@ importados en cada engine (hoy se copian, no se registran) y soportar MCP en Cod
 - **Release 0.13.1:** `@navori-x/*@0.13.1` incluye Fase 5 completa (`add source` con hooks/MCP),
   `groups` y el arreglo de `memory promote --help`. Se publica `linux-x64`; las otras plataformas
   quedan declaradas en `optionalDependencies` y caen al legacy.
+  - Commits: `51d49c58` (bump + render + nota), `49fee063` (fixture del oráculo aislado),
+    `2ee1373a` (pin del legacy). Tag `v0.13.1-navx.2`; `dev` creada en el tip.
+  - Verificado con el paquete publicado: `npm i @navori-x/cli@0.13.1` en Linux y Windows;
+    `navx --version` = 0.13.1; `add --help` muestra `--hooks`/`--mcp`; `memory promote --help`
+    nativo; y `add source file://… --yes --hooks --mcp` importa skills, agentes, comandos, hook
+    ejecutable y MCP, guardando `groups` con el `ref`.
 
 ## Invariantes
 

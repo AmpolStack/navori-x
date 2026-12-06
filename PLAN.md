@@ -274,10 +274,11 @@
     `navx-only`) y flags por comando.
   - Commit: `docs: documentar los comandos de navx`
 
-- [ ] **T5.8 Release 0.13.1** (`pendiente`)
-  - Bump de versión, re-render del espejo, nota de release y publicación npm
-    (`@navori-x/legacy`, `@navori-x/cli-linux-x64`, `@navori-x/cli`).
-  - Tag `v0.13.1-navx.2` y GitHub Release.
+- [x] **T5.8 Release 0.13.1** (`51d49c58`, `49fee063`, `2ee1373a`)
+  - Bump de versión, re-render del espejo, nota de release y OG; README es/zh-CN sincronizados.
+  - Publicado en npm: `@navori-x/legacy@0.13.1`, `@navori-x/cli-linux-x64@0.13.1` y
+    `@navori-x/cli@0.13.1` (`latest` movido al final).
+  - Tag `v0.13.1-navx.2` y GitHub Release; rama `dev` creada en el tip para el flujo de upstream.
   - Commit: `chore(release): navori v0.13.1`
 
 ---
