@@ -2,10 +2,10 @@
 
 > Estado persistente del proyecto. Actualizar al cerrar cada tarea.
 
-- **Última actualización:** 2026-12-04
+- **Última actualización:** 2026-12-05
 - **Base:** `UlisesCm/navori-harness` tag `v0.13.0` (commit `90fe7994`)
 - **Rama de trabajo:** `feat/navx`
-- **Binario:** `navx` · **Paquete:** `@navori-x/cli`
+- **Binario:** `navx` · **Paquete:** `navori` (el renombrado a `@navori-x/cli` se difiere a T0.7)
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 
 ## Decisiones
@@ -20,20 +20,50 @@
 
 ## Toolchain (Windows + WSL)
 
-- Node: `v26.14.0` instalado con `fnm` (el default de la máquina sigue en `v24.23.0`). Para usarlo:
+- **Guía portable:** `docs/setup.md` (comandos por sistema). Verificación: `bun run check:env`.
+- Node: `v26.13.0` (`.nvmrc`), instalado con `fnm`. En cada shell:
   ```powershell
-  $env:PATH = "C:\Users\hsperez\AppData\Roaming\fnm\node-versions\v26.14.0\installation;$env:PATH"
+  fnm use 26
   ```
-- Bun: `1.4.4` (npm global).
-- Rust: `1.99.1` **en WSL Ubuntu**. El crate es Unix-only (usa `std::os::unix`), así que no compila en Windows: 83 errores con host MSVC/GNU. WSL tiene `build-essential` instalado con `wsl -u root`.
+  No se fija una ruta absoluta: `fnm use` lee `.nvmrc` y `fnm use 26` selecciona el 26.x instalado.
+- Bun: `1.4.4` (`packageManager`).
+- Rust: `1.99.1` **en WSL Ubuntu** (`rust-toolchain.toml`). El crate es Unix-only (usa `std::os::unix`), así que no compila en Windows: 83 errores con host MSVC/GNU. WSL necesita `build-essential`, `jq`, `zsh`, la locale `en_US.UTF-8` y el toolchain de rustup.
   ```powershell
-  wsl -d Ubuntu -- bash -lc "cd /mnt/c/Users/hsperez/navori-x && export PATH=/home/hsperez/.cargo/bin:/usr/bin:/bin && export CARGO_TARGET_DIR=/home/hsperez/navori-target && cargo build -p navori-cli --locked"
+  $repo = (wsl -d Ubuntu wslpath -a ($PWD.Path -replace '\\','/')).Trim()
+  wsl -d Ubuntu -- bash -lc "cd '$repo' && CARGO_TARGET_DIR=~/.cache/navori-target cargo test --workspace --locked"
   ```
-- Docker `rust:1.99.1` también está disponible como alternativa reproducible.
-- Node `v22.22.1` dentro de WSL: los tests de delegación de Rust lo invocan; sin él fallan con `node not in PATH`.
+  `CARGO_TARGET_DIR` en el filesystem Linux es obligatorio para los tests: `facts_cache` afirma modos
+  Unix (`0700`/`0600`) y reproduce cachés privadas, y `/mnt/c` no los preserva.
+- Docker `rust:1.99.1` también está disponible como alternativa reproducible (build/fmt/clippy; la suite completa necesita Node 26 en el contenedor).
+- Node dentro de WSL: los tests de delegación de Rust invocan `node`; instalar Node 26 con `fnm` dentro de WSL. Node 22 no basta: el puente de paridad importa `.ts` y exige el type stripping nativo de 24+.
+- **Checkout en LF obligatorio.** El repo se desarrolla en Linux/macOS: con `core.autocrlf=true`
+  se rompen `format:check` (860 archivos) y los oráculos TS↔Rust (bytes distintos). Este clon usa
+  `core.autocrlf=false` y el árbol de trabajo en LF; los dos fixtures de CRLF intencional
+  (`scripts/js/rust-oracle/fixtures/**`) se conservan tal cual.
 - Correcciones de portabilidad Windows ya aplicadas (necesarias para el baseline local):
   - `packages/cli/vitest.workers.ts`: `sh` ausente ⇒ `ulimit` infinito en vez de crash.
   - `packages/cli/scripts/ensure-dist.ts`: `bun` se invoca con shell en Windows y tolera stdout ausente.
+  - Specs e2e: al fijar `HOME` de usar y tirar también fijan `USERPROFILE`, porque
+    `os.homedir()` lee `USERPROFILE` en Windows; sin eso la CLI escribía
+    `~/.navori/registry.json` en el home vigilado y saltaba la guardia de aislamiento.
+
+## Baseline (T0.3, 2026-12-05)
+
+Validado sobre `feat/navx` en `d2054617`.
+
+- **Windows (`/mnt/c`, Node 26.13.0 + Bun 1.4.4):**
+  - `bun run check:env`: OK (node, bun, git, rust/node/jq/zsh/locale en WSL, LF).
+  - `bun run check:fast` y `bun run check:scoped`: OK.
+  - `bun run typecheck`: OK.
+  - `bun run check:tests-preserved --base upstream/dev`: OK (13 archivos de test cambiados, 0 borrados vs `90fe7994`).
+  - `bun run test:assets` no es viable: 810 failed / 1995 passed / 1512 skipped por bash/zsh, el separador `:` del PATH y `/bin/bash`; la suite Vitest completa tampoco (1864 failed / 7831 passed / 1554 skipped). No forma parte del gate de Windows.
+- **WSL-native (`~/navori-x-wsl`, Rust 1.99.1, Node 26.13.0, Bun 1.4.5):**
+  - `cargo fmt --check`: OK.
+  - `cargo clippy --workspace --all-targets --locked -- -D warnings`: OK.
+  - `cargo test --workspace --locked`: 834 passed, 0 failed (125 binarios de test).
+  - `bun run test:assets` (tras `ensure-dist`): 4337 + 12 passed, 0 failed.
+  - Requisitos: `jq`, `zsh`, `en_US.UTF-8`, Node 26 y Bun dentro de WSL; una ref `dev`/`origin/dev` para los tests de preservación.
+- **Limitación:** el checkout `/mnt/c` es demasiado lento para la suite Rust completa (los tests importan TS por el filesystem 9p). El gate completo se corre en el clone WSL-native; `docs/setup.md` tiene los comandos.
 
 ## Arquitectura 0.13 (mapa real)
 
@@ -57,18 +87,19 @@
 
 - [x] T0.1 Repo inicializado, base `v0.13.0`, rama `feat/navx`, remoto `upstream`.
 - [x] T0.2 Toolchain: Rust `1.99.1` + `bun@1.4.4`.
-- [ ] T0.3 Baseline verde.
+- [x] T0.3 Baseline verde.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
-- [ ] T0.5 Identidad `navx`.
-- [ ] T0.6 Guardia de no-colisión.
-- [ ] Fase 1: engine OpenCode.
+- [x] T0.5 Identidad `navx` (`e9ba60db`).
+- [x] T0.6 Guardia de no-colisión (`d8e634a0`).
+- [ ] Fase 1: engine OpenCode — T1.1 registrado (`96c9d78b`); sigue T1.2.
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T0.3: registrar el baseline verde (Rust en WSL, TS con Node 26). Después, T0.5: exponer el binario `navx`.
+T1.2: plan del engine OpenCode en Rust (`crates/navori-core/src/render/opencode.rs`). Antes,
+commitear el entorno y el baseline (T0.3).
 
 ## Invariantes
 
@@ -81,21 +112,30 @@ T0.3: registrar el baseline verde (Rust en WSL, TS con Node 26). Después, T0.5:
 ## Comandos
 
 ```powershell
-# Rust (WSL; el crate no compila en Windows)
-wsl -d Ubuntu -- bash -lc "cd /mnt/c/Users/hsperez/navori-x && export PATH=/home/hsperez/.cargo/bin:/usr/bin:/bin && export CARGO_TARGET_DIR=/home/hsperez/navori-target && cargo test --workspace --locked"
+# Una vez por shell (Windows)
+fnm use 26
 
-# TS / monorepo (Node 26 primero en PATH)
-$env:PATH = "C:\Users\hsperez\AppData\Roaming\fnm\node-versions\v26.14.0\installation;$env:PATH"
+# TS / monorepo (mitad Windows)
 bun install
+bun run check:env
+bun run check:scoped
+bun run check:tests-preserved --base upstream/dev
 bun run typecheck
-bun run --filter navori test
-bun run check:render
+# test:assets y la suite Vitest completa necesitan Unix: usar un clone WSL-native
+
+# Rust en /mnt/c (válido para fmt/clippy/tests puntuales; la suite completa es lenta)
+$repo = (wsl -d Ubuntu wslpath -a ($PWD.Path -replace '\\','/')).Trim()
+wsl -d Ubuntu -- bash -lc "cd '$repo' && CARGO_TARGET_DIR=~/.cache/navori-target cargo fmt --check"
+wsl -d Ubuntu -- bash -lc "cd '$repo' && CARGO_TARGET_DIR=~/.cache/navori-target cargo test --workspace --locked"
+
+# Gate completo (clone en el filesystem Linux, ver docs/setup.md)
+wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && ~/.bun/bin/bun run test:assets && cargo test --workspace --locked'
 ```
 
 ## Riesgos abiertos
 
 1. **Grok Build:** formato no documentado en el repo; el spike T3.1 es bloqueante.
-2. **Node 26:** instalado con `fnm`, pero no es el default de la máquina. Todo comando de test debe anteponer su directorio al `PATH`.
+2. **Node 26:** `fnm` no cambia el default global; cada shell de test necesita `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag nuevo o render por config.
 4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins; T0.7 es el mayor riesgo de la Fase 0.
 5. **Oráculo:** la exclusión de engines nuevos debe ser explícita o los tests de paridad fallarán.

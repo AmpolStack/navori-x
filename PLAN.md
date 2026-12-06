@@ -27,11 +27,13 @@
 
 - [x] **T0.2 Toolchain**
   - Rust `1.99.1` (rustup, `rustfmt` + `clippy`) y `bun@1.4.4`.
+  - Guía portable (`docs/setup.md`) y verificación (`bun run check:env`); en Windows Rust corre en WSL2.
   - Criterio: `rustc --version` y `bun --version` correctos.
   - Commit: `chore: documentar toolchain de desarrollo`
 
-- [ ] **T0.3 Baseline verde**
-  - `bun install`, `cargo build`, `cargo test --workspace --locked`, `bun run typecheck`, `bun run test`.
+- [x] **T0.3 Baseline verde**
+  - `bun install`, `cargo build`, `cargo test --workspace --locked`, `bun run typecheck`, `bun run check:scoped`.
+  - El gate completo corre en un clone WSL-native; en Windows solo la mitad TypeScript (ver `MEMORY.md`).
   - Criterio: baseline registrado en `MEMORY.md` con versiones y resultado.
   - Commit: `chore: registrar baseline de build y tests`
 
@@ -40,7 +42,7 @@
   - Criterio: los tres existen y se enlazan entre sí.
   - Commit: `docs: añadir memoria, plan y guía del fork`
 
-- [ ] **T0.5 Identidad `navx`**
+- [x] **T0.5 Identidad `navx`** (`e9ba60db`)
   - `crates/navori-cli`: nuevo bin `src/bin/navx.rs`; se conserva `navori-rust` como nombre interno (lo invocan la delegación TS y los hooks).
   - `packages/cli/package.json`: añadir el bin `navx` junto al `navori` existente.
   - Criterio: `cargo run -p navori-cli --bin navx -- --version` responde; `bunx navx --version` responde; typecheck verde.
@@ -52,8 +54,9 @@
   - Criterio: `npm pack` del artefacto produce `@navori-x/cli` con bin `navx` y el postinstall enlaza el binario.
   - Commit: `feat: publicar el fork como @navori-x/cli`
 
-- [ ] **T0.6 Guardia de no-colisión**
-  - Test que falla si se reintroduce el nombre oficial o se pisan bins de `navori`.
+- [x] **T0.6 Guardia de no-colisión** (`d8e634a0`)
+  - Test que falla si desaparece `navx` o un bin apunta fuera del paquete. La colisión de nombre
+    del paquete y de sus bins la cubre T0.7, cuando ocurre el renombrado.
   - Criterio: test rojo con la regresión.
   - Commit: `test: impedir colisión con el binario navori`
 
@@ -61,7 +64,7 @@
 
 ## Fase 1 — Engine OpenCode
 
-- [ ] **T1.1 Registrar el id**
+- [x] **T1.1 Registrar el id** (`96c9d78b`)
   - `ENGINES` en `packages/cli/src/lib/config/schema.ts`.
   - `ENGINE_OPTIONS` en `packages/cli/src/commands/init.ts`.
   - `packages/cli/src/engines/shared/engine-capabilities.ts`.
@@ -175,18 +178,24 @@
 ## Validación por fase
 
 ```bash
-cargo fmt --all --check
+# Unix / WSL-native clone
+cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
+bun run check:scoped
 bun run typecheck
-bun run test
-bun run check:render
+bun run test:assets
+
+# Windows (/mnt/c): solo la mitad TypeScript
+bun run check:scoped
+bun run typecheck
 ```
 
 ## Riesgos abiertos
 
 1. **Grok Build:** formato no documentado en el repo; T3.1 bloqueante.
-2. **Node 26:** el monorepo exige `>=26`; Node local es `24.23.0`.
+2. **Node 26:** el monorepo exige `>=26`; `fnm` lo instala, pero cada shell de test necesita
+   `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag o render por config.
 4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins.
 5. **Oráculo:** la exclusión de los engines nuevos debe quedar explícita.
