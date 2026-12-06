@@ -107,14 +107,14 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
-- [ ] Fase 3: `grok` + `antigravity` — T3.1 documentado (`52762d62`) y T3.2 implementado
-  (`b43c2896`); sigue T3.3.
+- [ ] Fase 3: `grok` + `antigravity` — completa: T3.1 (`52762d62`), T3.2 (`b43c2896`),
+  T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`); sigue Fase 4.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T3.3: engine `antigravity` en Rust. Destinos según `docs/antigravity.md`:
-`.agents/rules/*.md`, `.agents/skills/<id>/SKILL.md` y `.agents/mcp_config.json`.
+T4.1: auditar la write-gate de Engram (`engram-write-guard.sh` y `engram-grant-policy.ts`) y
+documentar la matriz rol→herramienta en `docs/memory-governance.md`.
 
 ## OpenCode (Fase 1)
 
@@ -167,7 +167,14 @@ T3.3: engine `antigravity` en Rust. Destinos según `docs/antigravity.md`:
   y `readonly: true` cuando el rol no tiene `Write`/`Edit`; `model` se omite porque
   `config.models.*` son alias de Claude. No hay comandos: la skill ya es slash command. `cursor`
   queda intacto y `grok` no escribe `.cursor/rules/*.mdc`.
-- **Pendiente:** T3.3 Antigravity, T3.4 verificación cruzada.
+- **T3.3** (`8e0202fa`): `render/antigravity.rs` para `.agents/rules/navori.md` (frontmatter
+  `trigger: model_decision`), `.agents/skills/<id>/SKILL.md` y `.agents/mcp_config.json` bajo
+  `mcpServers` (con `alwaysLoad` mapeado a `eager`). Si `codex` o `pi` están configurados, no
+  escribe `.agents/skills` porque ese root ya tiene dueño. `ENGINE_OPTIONS` se extrajo a
+  `lib/config/engine-options.ts` para evitar el clon que bloqueaba `check:dup`.
+- **T3.4** (`cdea4d0a`): goldens Rust-only `grok.snap` y `antigravity.snap`
+  (`new_engines_golden.rs`), más `grok_and_antigravity_render_natively_and_apply_cleanly`:
+  preview sin escritura, apply con backup, segunda pasada idempotente y `doctor` sin drift.
 
 ### Validación T3.2 (2026-12-06, `b43c2896`)
 
@@ -182,6 +189,18 @@ T3.3: engine `antigravity` en Rust. Destinos según `docs/antigravity.md`:
   entorno del clone WSL, también en `62f46ce9`.
 - Fix de paridad incluido: `plugin:npx-skills` faltaba en `PLUGIN_IDS`/`CODEX_PARITY` desde
   T2.1; se añadió y se regeneró `docs/native-overlap.md`.
+
+### Validación T3.3–T3.4 (2026-12-06, `8e0202fa`, `cdea4d0a`)
+
+- WSL sobre `/mnt/c`: `cargo fmt --check`, `cargo clippy -p navori-core -p navori-cli
+  -p navori-oracle-tests --all-targets -- -D warnings`: OK.
+- `cargo test -p navori-core --lib render::`: 43 passed / 0 failed.
+- `cargo test -p navori-cli --test render`: 16 passed / 0 failed.
+- `cargo test -p navori-oracle-tests --test new_engines_golden`: 2 passed / 0 failed.
+- Paridad con Node en PATH: `ignore_files_parity`, `mcp_file_parity`, `doctor_assets_parity` y
+  `config_parity` verdes (el refactor de MCP conserva el comportamiento de Claude).
+- Windows: `typecheck` y `gen:schemas` OK; `native-overlap` + `engine-capabilities` 80/80.
+- Sin cambio de comportamiento en `cursor`.
 
 ## Invariantes
 
@@ -216,8 +235,8 @@ wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && ~/.bun/bin/bun run test:assets &
 
 ## Riesgos abiertos
 
-1. **Grok Build:** Terminal UI elegida (`.grok/`); T3.2 implementado y pendiente la verificación
-   cruzada de T3.4 (golden y doctor).
+1. **Grok Build:** Terminal UI implementada (`.grok/`) y verificada con golden; la Agents Window
+   (`.agents/skills` + `.cursor/agents`) queda fuera del render para no pisar a Codex/Pi.
 2. **Node 26:** `fnm` no cambia el default global; cada shell de test necesita `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag nuevo o render por config.
 4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins; T0.7 es el mayor riesgo de la Fase 0.

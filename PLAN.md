@@ -181,12 +181,15 @@
   - Criterio: `engines: ["grok"]` planifica y reporta esas rutas; `cursor` sigue igual.
   - Commit: `feat(render): añadir el engine grok`
 
-- [ ] **T3.3 Engine `antigravity`**
-  - Nuevo `render/antigravity.rs`: `.agents/rules/*.md`, `.agents/skills/<id>/SKILL.md`, `.agents/mcp_config.json`.
+- [x] **T3.3 Engine `antigravity`** (`8e0202fa`)
+  - Nuevo `render/antigravity.rs`: `.agents/rules/*.md`, `.agents/skills/<id>/SKILL.md`,
+    `.agents/mcp_config.json`.
+  - Comparte el root `.agents/skills` con Codex/Pi: no escribe skills si alguno está configurado.
   - Commit: `feat(render): añadir el engine antigravity`
 
-- [ ] **T3.4 Verificación cruzada**
-  - `render`, `doctor` y golden para ambos engines.
+- [x] **T3.4 Verificación cruzada** (`cdea4d0a`)
+  - `render`, `doctor` y golden para ambos engines; preview/apply/doctor en
+    `crates/navori-cli/tests/render.rs`.
   - Commit: `test: verificar grok y antigravity`
 
 ---
