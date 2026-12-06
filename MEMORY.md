@@ -168,14 +168,15 @@ Validado sobre `feat/navx` en `d2054617`.
   T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`).
 - [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
   y T4.4 (`f279584d`).
-- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`); siguen agentes, comandos y hooks/MCP.
+- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`) y T5.2 (`680c9083`); siguen agentes,
+  comandos y hooks/MCP.
 
 ## Siguiente tarea
 
-T5.2: importar agentes Markdown desde `.claude/agents`, `.opencode/agents`, `.grok/agents`,
+T5.3: importar agentes Markdown desde `.claude/agents`, `.opencode/agents`, `.grok/agents`,
 `.agents/agents` y `agents/`, con mapeo de frontmatter por engine destino (description, tools,
-model, mode, steps, readonly), preview por defecto y `ref` pinneado. Después T5.3 (comandos) y
-T5.4 (hooks/MCP con opt-in).
+model, mode, steps, readonly), preview por defecto y `ref` pinneado. Después T5.4 (comandos) y
+T5.5 (hooks/MCP con opt-in).
 
 ## OpenCode (Fase 1)
 
@@ -299,8 +300,13 @@ T5.4 (hooks/MCP con opt-in).
   - Schema TS/Rust y schema del sitio actualizados (`targets` opcional, no vacío).
   - Tests: roots por proveedor, multi-target, target inválido, `--target` en `add`, schema
     TS/Rust; `config_parity` verde.
+- **T5.2** (`680c9083`): `navx add source <link>` clona y cataloga skills, agents, commands,
+  hooks y MCP. Muestra el catálogo, permite elegir skills y roots destino (`--yes` para todo,
+  `--engine`/`--target` para fijarlos), registra el grupo en `skillGroups` con el `ref` resuelto y
+  materializa las skills. Agentes/comandos/hooks/MCP quedan listados para T5.3/T5.4/T5.5.
+  - Tests: catálogo por provider roots, `sourceSlug`, `add source --yes`, schema y `config_parity`.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
-  solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.4 con
+  solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
   opt-in y allowlist, nunca importación automática.
 - **Release:** `@navori-x/*@0.13.0` se publicó antes de T5.1; el descubrimiento por proveedor y
   `targets` vive en `feat/navx` y saldrá en la próxima release.

@@ -234,18 +234,26 @@
   - Sin target se conserva `.agents/skills` por compatibilidad.
   - Commit: `feat(skills): descubrir roots por proveedor y destino`
 
-- [ ] **T5.2 Importar agentes**
+- [x] **T5.2 Explorador `add source`** (`680c9083`)
+  - `navx add source <link>` clona, cataloga skills/agents/commands/hooks/MCP y permite elegir
+    skills y roots destino.
+  - `--yes` importa todas las skills; `--engine`/`--target` fijan los roots. Persiste el grupo en
+    `skillGroups` con el `ref` resuelto.
+  - Agentes/comandos/hooks/MCP se listan, pero todavía no se importan.
+  - Commit: `feat(skills): explorar una fuente con add source`
+
+- [ ] **T5.3 Importar agentes**
   - Roots `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.agents/agents` y `agents/`.
   - Mapeo de frontmatter por engine destino (description, tools, model, mode, steps, readonly).
   - Preview por defecto, `ref` pinneado y bloques gestionados.
   - Criterio: un agente Claude se importa a OpenCode/Grok/Antigravity sin campos inválidos; los
     engines sin agentes Markdown se omiten con un aviso.
 
-- [ ] **T5.3 Importar comandos**
+- [ ] **T5.4 Importar comandos**
   - Claude y OpenCode tienen commands; Grok y Antigravity no.
   - Criterio: importar a los que lo soportan y avisar/convertir a skill en los demás.
 
-- [ ] **T5.4 Hooks y MCP con opt-in**
+- [ ] **T5.5 Hooks y MCP con opt-in**
   - Solo con `--hooks`/`--mcp` y allowlist explícita; nunca automático.
   - Criterio: preview con el comando/URL y confirmación; nada se registra sin opt-in.
 

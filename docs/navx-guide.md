@@ -291,12 +291,38 @@ El comando:
 5. envuelve `SKILL.md` en un bloque gestionado;
 6. persiste el SHA en `skillGroups.backend.ref`.
 
+### Explorar una fuente antes de importar
+
+```bash
+navx add source github:acme/mi-harness
+```
+
+El comando clona la fuente y muestra un catálogo:
+
+```text
+Catálogo: 4 skill(s), 2 agente(s), 3 comando(s), 1 hook(s), 1 MCP
+```
+
+- Muestra qué skills, agentes, comandos, hooks y MCP encontró.
+- Si hay TTY, deja elegir **skills** y **roots destino** con multiselect.
+- Con `--yes` importa todas las skills y usa los engines del config como destino.
+- `--engine opencode,grok` fuerza los roots destino.
+- Guarda el grupo en `skillGroups` con el `ref` resuelto y materializa las skills.
+
+Ejemplo:
+
+```bash
+navx add source github:acme/mi-harness --yes --engine opencode,grok
+```
+
+Agentes, comandos, hooks y MCP se **detectan y listan**, pero todavía no se importan: son T5.3/T5.4.
+
 ### Qué **no** hace todavía
 
-- No importa `agents/`, `commands/`, `hooks/` ni MCP.
+- No importa `agents/`, `commands/`, `hooks/` ni MCP (solo los cataloga `add source`).
 - No adapta frontmatter de agentes entre engines.
 - No resuelve dependencias entre skills.
-- No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` cuando cambie el `ref`.
+- No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` o `navx add source` cuando cambie el `ref`.
 
 Para skills locales del proyecto, en cambio, usá `project.localSkills` y
 `.claude/skills/<id>/SKILL.md` (o el root del engine).
