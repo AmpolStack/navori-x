@@ -36,7 +36,7 @@ export const INVENTORY = {
   /** Stack presets under `packages/core/core-assets/presets/`. */
   presets: 13,
   /** Plugin bundles under `packages/plugins/`. */
-  plugins: 5,
+  plugins: 6,
   /** Engine adapters under `packages/cli/src/engines/`. */
   engines: 6,
   /** Core agents under `packages/core/core-assets/agents/`. */
@@ -48,7 +48,7 @@ export const INVENTORY = {
 } as const;
 
 /** Plugin ids, in the order the toolbox section presents them. */
-export const PLUGIN_IDS = ["acli", "codegraph", "engram", "gh", "tgrep"] as const;
+export const PLUGIN_IDS = ["acli", "codegraph", "engram", "gh", "npx-skills", "tgrep"] as const;
 
 /** Engine ids, matching the directory names under `src/engines/`. */
 export const ENGINE_IDS = ["claude", "codex", "agents-md", "cursor", "copilot", "pi"] as const;

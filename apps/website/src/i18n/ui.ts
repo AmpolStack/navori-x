@@ -172,6 +172,9 @@ export const ui = {
     "toolbox.acli.title": "Jira",
     "toolbox.acli.body":
       "Reading and writing tickets through acli, from the right account. Ticket intake starts at the ticket, not at a description pasted by hand.",
+    "toolbox.npx-skills.title": "External skills",
+    "toolbox.npx-skills.body":
+      "Materializes skills from Git repositories or URLs through npx skills, with the Node floor declared and the missing binary reported by doctor.",
     "toolbox.note":
       "navori generates the harness; it does not run grep, the tests or the linter on the agent's behalf. It dictates which tool to use and under what doctrine — the rest is executed by whoever owns it.",
     "audit.eyebrow": "Observability",
@@ -478,6 +481,9 @@ export const ui = {
     "toolbox.acli.title": "Jira",
     "toolbox.acli.body":
       "Lectura y escritura de tickets por acli, con la cuenta correcta. El intake de un ticket empieza por el ticket, no por una descripción pegada a mano.",
+    "toolbox.npx-skills.title": "Skills externas",
+    "toolbox.npx-skills.body":
+      "Materializa skills desde repositorios Git o URLs con npx skills, con el mínimo de Node declarado y el binario ausente reportado por doctor.",
     "toolbox.note":
       "navori genera el harness; no corre grep, ni los tests, ni el linter por el agente. Dicta qué herramienta usar y con qué doctrina — el resto lo ejecuta quien corresponde.",
     "audit.eyebrow": "Observabilidad",
@@ -782,6 +788,9 @@ export const ui = {
     "toolbox.acli.title": "Jira",
     "toolbox.acli.body":
       "使用正确账户，通过 acli 读写任务。任务接收从原始工单开始，无需手动粘贴描述。",
+    "toolbox.npx-skills.title": "外部技能",
+    "toolbox.npx-skills.body":
+      "通过 npx skills 从 Git 仓库或 URL 获取技能，声明 Node 最低版本，并由 doctor 报告缺失的可执行文件。",
     "toolbox.note":
       "navori 生成 harness，不替智能体运行 grep、测试或 linter。它规定使用什么工具及遵循什么规则，实际执行由对应角色负责。",
     "audit.eyebrow": "可观测性",
