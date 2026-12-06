@@ -9,6 +9,11 @@ coverage-*/
 .DS_Store
 __pycache__/
 
+# Local secrets (npm tokens, etc.). Never commit.
+.env
+.env.*
+!.env.example
+
 # The Claude harness (.claude/ + CLAUDE.md) IS committed here — navori dogfoods
 # itself. The "never commit .claude/ or CLAUDE.md" rule is scoped to the Bonum
 # repos only; everywhere else the harness is version-controlled.
