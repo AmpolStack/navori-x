@@ -4,6 +4,10 @@
 
 **请先阅读 [`docs/DIRECTION.md`](./docs/DIRECTION.zh-CN.md)。** 该文档是 navori 目标、目的、非目标和不变量的权威来源，对人类和 AI 智能体同样适用。如果你的想法与某项不变量冲突，或重新提出某个非目标，请先在 `specs/` 中新建或修改 spec，再改代码；不要通过一个未纳入计划的 PR 引入这类改动。
 
+## 前置条件
+
+新克隆需要 Node 26（`.nvmrc`）、Bun 1.4.4（`packageManager`）和 Rust 1.99.1（`rust-toolchain.toml`）。Windows 下 Rust 在 WSL2 中运行，因为 `crates/navori-core` 使用 `std::os::unix`。各系统的安装命令见 [`docs/setup.md`](./docs/setup.md)，`bun run check:env` 会报告当前机器缺少什么。
+
 ## 编码前
 
 1. 先读 `docs/DIRECTION.md`，再读 `docs/architecture.md`（了解渲染流程和五个层次），以及你准备修改的领域所对应的 spec（`specs/000X-*.md`）。遵守每份 spec 的 `Status`（`proposed` / `planning only — NO implementar` / `EJECUTADA`），并且**要对照代码确认状态**，因为代码的信息更新。几份 spec 写在实现之前，标题仍保留了当时的状态：0001 和 0002 虽然内容已投入使用，仍标为 `proposed`；另有 11 份 spec 尚未声明状态。查看代码和 `git log`，即可在一分钟内确认实际情况；仍待决策的事项会明确标记为 `planning only — NO implementar hasta aprobación`。
