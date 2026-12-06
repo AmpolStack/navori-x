@@ -168,15 +168,13 @@ Validado sobre `feat/navx` en `d2054617`.
   T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`).
 - [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
   y T4.4 (`f279584d`).
-- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`) y T5.2 (`680c9083`); siguen agentes,
-  comandos y hooks/MCP.
+- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`), T5.2 (`680c9083`), T5.3/T5.4
+  (`0817e442`); sigue T5.5 (hooks/MCP con opt-in).
 
 ## Siguiente tarea
 
-T5.3: importar agentes Markdown desde `.claude/agents`, `.opencode/agents`, `.grok/agents`,
-`.agents/agents` y `agents/`, con mapeo de frontmatter por engine destino (description, tools,
-model, mode, steps, readonly), preview por defecto y `ref` pinneado. Después T5.4 (comandos) y
-T5.5 (hooks/MCP con opt-in).
+T5.5: hooks y MCP con opt-in explícito (`--hooks`/`--mcp`), allowlist y preview del comando/URL.
+Nada se registra sin confirmación. Después, preparar la release que incluya la Fase 5.
 
 ## OpenCode (Fase 1)
 
@@ -305,6 +303,15 @@ T5.5 (hooks/MCP con opt-in).
   `--engine`/`--target` para fijarlos), registra el grupo en `skillGroups` con el `ref` resuelto y
   materializa las skills. Agentes/comandos/hooks/MCP quedan listados para T5.3/T5.4/T5.5.
   - Tests: catálogo por provider roots, `sourceSlug`, `add source --yes`, schema y `config_parity`.
+- **T5.3/T5.4** (`0817e442`): `skillGroups` acepta `agents` y `commands`; `add source` deja
+  elegir los tres tipos y materializa:
+  - agentes a `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.cursor/agents`; OpenCode
+    reescribe `mode`/`steps`/`permissions`, Grok añade `readonly`, Claude/Cursor conservan el
+    original. Antigravity/Codex/Pi se omiten con aviso.
+  - comandos a `.claude/commands` y `.opencode/commands`; Grok/Antigravity se omiten con aviso.
+  - hooks/MCP solo se catalogan (T5.5).
+  - Tests: agente+comando en `add source --yes`, schema agents-only/commands-only, frontmatter
+    OpenCode (`mode: subagent`) y comando copiado.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
   solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
   opt-in y allowlist, nunca importación automática.

@@ -242,16 +242,18 @@
   - Agentes/comandos/hooks/MCP se listan, pero todavía no se importan.
   - Commit: `feat(skills): explorar una fuente con add source`
 
-- [ ] **T5.3 Importar agentes**
-  - Roots `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.agents/agents` y `agents/`.
-  - Mapeo de frontmatter por engine destino (description, tools, model, mode, steps, readonly).
-  - Preview por defecto, `ref` pinneado y bloques gestionados.
-  - Criterio: un agente Claude se importa a OpenCode/Grok/Antigravity sin campos inválidos; los
-    engines sin agentes Markdown se omiten con un aviso.
+- [x] **T5.3 Importar agentes** (`0817e442`)
+  - Roots `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.agents/agents`, `.cursor/agents`
+    y `agents/`.
+  - Adapta frontmatter a Claude/Cursor (original), OpenCode (`mode`, `steps`, `permissions`) y
+    Grok (`readonly`). Antigravity/Codex/Pi se omiten con aviso por no tener agentes Markdown
+    portables.
+  - Commit: `feat(sources): importar agentes y comandos desde add source`
 
-- [ ] **T5.4 Importar comandos**
-  - Claude y OpenCode tienen commands; Grok y Antigravity no.
-  - Criterio: importar a los que lo soportan y avisar/convertir a skill en los demás.
+- [x] **T5.4 Importar comandos** (`0817e442`)
+  - Roots `.claude/commands` y `.opencode/commands`; se copian a Claude/OpenCode.
+  - Grok y Antigravity se omiten con aviso (no tienen command file propio).
+  - Commit: `feat(sources): importar agentes y comandos desde add source`
 
 - [ ] **T5.5 Hooks y MCP con opt-in**
   - Solo con `--hooks`/`--mcp` y allowlist explícita; nunca automático.

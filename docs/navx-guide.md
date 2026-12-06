@@ -222,11 +222,11 @@ navx codex trust             # solo si usás Codex
 
 ---
 
-## 6. Fuentes externas: importar skills desde otro repo
+## 6. Fuentes externas: importar skills, agentes y comandos
 
-**Sí, para skills.** `skillGroups` registra un repositorio Git como fuente y materializa solo las
-skills que listes. **No** importa agentes, hooks, comandos ni plugins: para eso hoy hay que
-clonar/copiar a mano o empaquetarlo como plugin/preset.
+`skillGroups` registra un repositorio Git como fuente y materializa solo los assets que listes:
+skills, agentes y comandos. Hooks y MCP se detectan por `add source`, pero no se importan todavía:
+requieren opt-in explícito (T5.5).
 
 ### Configuración
 
@@ -239,6 +239,8 @@ En `navori.config.json`:
       "source": "github:acme/agent-skills",
       "ref": "v1.2.0",
       "skills": ["api-design", "postgres"],
+      "agents": ["reviewer"],
+      "commands": ["plan"],
       "targets": ["opencode", "grok"]
     }
   }
@@ -247,9 +249,9 @@ En `navori.config.json`:
 
 - `source` acepta `github:owner/repo`, `https://...`, `ssh://...`, `git@host:path` y `file://`.
 - `ref` es opcional; si falta se usa `HEAD`. El comando guarda después el **SHA** resuelto.
-- `targets` es opcional: roots de engine donde escribir. Sin `targets` se mantiene el root
+- `targets` es opcional: roots de engine donde escribir. Sin `targets` las skills usan el root
   compartido `.agents/skills`.
-- `skills` debe tener al menos una id kebab-case.
+- Al menos uno de `skills`, `agents` o `commands` debe estar presente.
 
 Formatos donde busca cada skill:
 
@@ -274,22 +276,23 @@ navx add group:backend
 navx add group:backend --target opencode,grok
 ```
 
-- Sin `--target` ni `targets` en el config: escribe en `.agents/skills/<id>/`.
+- Sin `--target` ni `targets` en el config: las skills escriben en `.agents/skills/<id>/`.
 - Con `--target` (coma-separado) o `targets`: escribe en el root de cada engine:
-  - `claude` → `.claude/skills/`
-  - `opencode` → `.opencode/skills/`
-  - `grok` → `.grok/skills/`
-  - `antigravity`, `codex`, `pi` → `.agents/skills/`
-  - `cursor` → `.cursor/skills/`
+  - `claude` → `.claude/skills/`, `.claude/agents/`, `.claude/commands/`
+  - `opencode` → `.opencode/skills/`, `.opencode/agents/`, `.opencode/commands/`
+  - `grok` → `.grok/skills/`, `.grok/agents/`
+  - `cursor` → `.cursor/skills/`, `.cursor/agents/`
+  - `antigravity`, `codex`, `pi` → `.agents/skills/` (agentes/comandos se omiten con aviso)
 
 El comando:
 
 1. clona el repo en un directorio temporal;
 2. hace checkout de `ref` o `HEAD`;
-3. copia solo las skills listadas y sus archivos de soporte;
+3. copia solo los assets listados;
 4. rechaza symlinks y rutas inseguras;
-5. envuelve `SKILL.md` en un bloque gestionado;
-6. persiste el SHA en `skillGroups.backend.ref`.
+5. envuelve cada archivo en un bloque gestionado;
+6. adapta el frontmatter de los agentes al engine destino;
+7. persiste el SHA en `skillGroups.backend.ref`.
 
 ### Explorar una fuente antes de importar
 
@@ -304,25 +307,26 @@ Catálogo: 4 skill(s), 2 agente(s), 3 comando(s), 1 hook(s), 1 MCP
 ```
 
 - Muestra qué skills, agentes, comandos, hooks y MCP encontró.
-- Si hay TTY, deja elegir **skills** y **roots destino** con multiselect.
-- Con `--yes` importa todas las skills y usa los engines del config como destino.
-- `--engine opencode,grok` fuerza los roots destino.
-- Guarda el grupo en `skillGroups` con el `ref` resuelto y materializa las skills.
+- Si hay TTY, deja elegir **skills**, **agentes**, **comandos** y **roots destino** con multiselect.
+- Con `--yes` importa todos los skills/agentes/comandos y usa los engines del config como destino.
+- `--engine` o `--target` fuerzan los roots destino.
+- Guarda el grupo en `skillGroups` con el `ref` resuelto y materializa los assets.
 
 Ejemplo:
 
 ```bash
-navx add source github:acme/mi-harness --yes --engine opencode,grok
+navx add source github:acme/mi-harness --yes --target opencode,grok
 ```
 
-Agentes, comandos, hooks y MCP se **detectan y listan**, pero todavía no se importan: son T5.3/T5.4.
+Hooks y MCP se **detectan y listan**, pero no se importan: son T5.5 y requieren opt-in explícito.
 
 ### Qué **no** hace todavía
 
-- No importa `agents/`, `commands/`, `hooks/` ni MCP (solo los cataloga `add source`).
-- No adapta frontmatter de agentes entre engines.
-- No resuelve dependencias entre skills.
-- No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` o `navx add source` cuando cambie el `ref`.
+- No importa hooks ni MCP (solo los cataloga).
+- No convierte comandos a skills en engines sin commands (Grok/Antigravity); los omite con aviso.
+- No resuelve dependencias entre assets.
+- No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` o `navx add source` cuando
+  cambie el `ref`.
 
 Para skills locales del proyecto, en cambio, usá `project.localSkills` y
 `.claude/skills/<id>/SKILL.md` (o el root del engine).
