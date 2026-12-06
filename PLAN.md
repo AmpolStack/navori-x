@@ -108,9 +108,14 @@
     `opencode_apply_is_idempotent_and_backs_up` y `opencode_marker_files_are_scanned_for_drift`.
   - Commit: `feat(doctor): reconocer los archivos de opencode`
 
-- [ ] **T1.6 Golden y exclusión del oráculo**
-  - Caso en golden render tree y exclusión documentada en el oráculo.
-  - Criterio: golden verde; el oráculo no falla por OpenCode.
+- [x] **T1.6 Golden y exclusión del oráculo** (`b3ab80d6`)
+  - `crates/navori-oracle-tests/tests/opencode_golden.rs` y `tests/golden/opencode.snap`: golden
+    Rust-only de orchestrator, implementer, una skill y un comando, con version/hash normalizados.
+  - `FORK.md` documenta la exclusión TS↔Rust del render: el TS congelado no tiene adaptador OpenCode.
+  - `fix(diagnose)` (`0a471222`): `ENGINE_OUTPUTS` de TS incluye `.opencode/**` para que el oráculo
+    de inventarios coincida.
+  - Criterio: golden verde; la suite completa pasa (`843 passed, 0 failed`) y `test:assets`
+    (`4337 + 12 passed`).
   - Commit: `test: cubrir opencode y excluirlo del oráculo TS`
 
 ---

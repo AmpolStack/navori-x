@@ -65,6 +65,17 @@ Validado sobre `feat/navx` en `d2054617`.
   - Requisitos: `jq`, `zsh`, `en_US.UTF-8`, Node 26 y Bun dentro de WSL; una ref `dev`/`origin/dev` para los tests de preservación.
 - **Limitación:** el checkout `/mnt/c` es demasiado lento para la suite Rust completa (los tests importan TS por el filesystem 9p). El gate completo se corre en el clone WSL-native; `docs/setup.md` tiene los comandos.
 
+## Validación Fase 1 (2026-12-05, `37461029`)
+
+- `cargo test --workspace --locked`: **843 passed, 0 failed** (126 binarios), incluido
+  `opencode_golden` y `ignore_files_parity`.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: OK.
+- `cargo fmt --check`: OK.
+- `bun run test:assets` (clone WSL-native, tras `ensure-dist`): **4337 + 12 passed, 0 failed**.
+- `bun run typecheck`, `bun run check:scoped` y `bun run check:env` (Windows y Linux): OK.
+- `crates/ported.json` admite `opencode` en `render`; el oráculo TS↔Rust lo excluye del render y lo
+  cubre con el golden Rust-only.
+
 ## Arquitectura 0.13 (mapa real)
 
 | Responsabilidad | Ruta |
@@ -91,14 +102,15 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
-- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`), T1.2 (`012eeefd`), T1.3 (`13970142`), T1.4 (`260fad8d`) y T1.5 (`8bec512a`) hechos; sigue T1.6.
+- [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T1.6: caso en el golden render tree y exclusión documentada del oráculo TS↔Rust.
+Fase 2, T2.1: plugin `npx-skills` (`packages/plugins/npx-skills/`) con `npx` como `externalTool`,
+Node `>= 22.20` e instalación documentada.
 
 ## OpenCode (Fase 1)
 
@@ -122,7 +134,10 @@ T1.6: caso en el golden render tree y exclusión documentada del oráculo TS↔R
 - **T1.5** (`8bec512a`): `render --apply` idempotente con backup compartido; `.opencode/{agents,
   skills,commands}` añadido a `ENGINE_OUTPUTS` (drift, huérfanos, ignores); `OPENCODE_GAPS` cubre los
   11 controles del doctor. Tests: doble apply sin cambios y `doctor` sin drift.
-- **Pendiente:** T1.6 golden/exclusión del oráculo TS.
+- **T1.6** (`b3ab80d6`): golden Rust-only (`opencode_golden.rs` + `tests/golden/opencode.snap`) para
+  orchestrator, implementer, skill y comando; `FORK.md` documenta la exclusión del render TS↔Rust.
+  `0a471222` alinea `ENGINE_OUTPUTS` de TS con `.opencode/**` para el oráculo de inventarios.
+- **Fase 1 completa.** Siguiente: T2.1 (`npx-skills`).
 
 ## Invariantes
 
