@@ -72,6 +72,7 @@ Las columnas de paridad Codex salen de `CODEX_PARITY` (`packages/cli/src/engines
 | managed-block | `tipado-fuerte` | complementa | emit | emit | — | — | igual | — | — | — | — |
 | plugin | `acli` | complementa | emit | emit | — | — | igual | — | — | — | — |
 | plugin | `gh` | complementa | emit | emit | — | — | igual | — | — | — | — |
+| plugin | `npx-skills` | complementa | emit | emit | — | — | igual | — | — | — | — |
 | plugin | `tgrep` | complementa | emit | emit | — | — | igual | — | — | — | — |
 | plugin | `engram` | complementa | emit | emit | https://code.claude.com/docs/en/memory | 2026-09-30 | igual | — | — | — | — |
 | plugin | `codegraph` | complementa | emit | emit | — | — | igual | — | — | — | — |

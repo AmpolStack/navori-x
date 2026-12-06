@@ -29,6 +29,7 @@ const NATIVE_ROW: OverlapRow = {
     cursor: "emit",
     copilot: "emit",
     opencode: "emit",
+    grok: "emit",
   },
   nativeEmission: { kind: "none", detail: "fixture" },
   note: "fixture",

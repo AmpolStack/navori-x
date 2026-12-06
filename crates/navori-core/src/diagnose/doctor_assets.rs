@@ -1056,6 +1056,65 @@ const OPENCODE_GAPS: &[(&str, ControlState, &str)] = &[
     ),
 ];
 
+/// `ENGINE_CAPABILITIES.grok.controls`, the non-`enforced` rows.
+const GROK_GAPS: &[(&str, ControlState, &str)] = &[
+    (
+        "master-plan",
+        Unsupported,
+        "fase 2 de la spec 0034: la skill no se renderiza y no hay hook de arranque",
+    ),
+    (
+        "plan-gate",
+        Unsupported,
+        "No tool-dispatch hook without a Grok plugin; the orchestrator prompt states the workplan rule but nothing blocks a dispatch.",
+    ),
+    (
+        "markdown-ownership",
+        Unsupported,
+        "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+    ),
+    (
+        "handoff-shape",
+        Unsupported,
+        "Grok exposes no subagent-stop hook without a plugin, so a malformed impl handoff is not flagged.",
+    ),
+    (
+        "handoff-consumer",
+        Advisory,
+        "The rendered orchestrator prompt calls `navx handoff check` before a scribe or reviewer consumes an existing impl handoff; no hook enforces it.",
+    ),
+    (
+        "analytic-write-tools",
+        Advisory,
+        "Each agent file declares `readonly` when it lacks Write/Edit; Grok honors that flag, but nothing guarantees a shell command stays inside the declared scope.",
+    ),
+    (
+        "local-skill-discovery",
+        Unsupported,
+        "The Grok render does not materialize `project.localSkills`, so a listed id is not discoverable under `.grok/skills/`.",
+    ),
+    (
+        "acceptance-evidence",
+        Unsupported,
+        "No host hook records a criterion's run, so there is no Grok evidence for `navx plan update` to read.",
+    ),
+    (
+        "repeat-failure-advice",
+        Unsupported,
+        "No hook observes repeated shell failures.",
+    ),
+    (
+        "compact-advice",
+        Unsupported,
+        "No plugin injects context-size advice after a publisher dispatch.",
+    ),
+    (
+        "general-purpose-confirm",
+        Unsupported,
+        "No pre-dispatch hook intercepts Grok's default subagent.",
+    ),
+];
+
 /// The prose engines' (`agents-md`, `cursor`, `copilot`) shared table: every control unsupported.
 const PROSE_GAPS: &[(&str, ControlState, &str)] = &[
     (
@@ -1122,6 +1181,7 @@ fn engine_gaps(engine: &str) -> Option<&'static [(&'static str, ControlState, &'
         "codex" => Some(CODEX_GAPS),
         "pi" => Some(PI_GAPS),
         "opencode" => Some(OPENCODE_GAPS),
+        "grok" => Some(GROK_GAPS),
         "agents-md" | "cursor" | "copilot" => Some(PROSE_GAPS),
         _ => None,
     }

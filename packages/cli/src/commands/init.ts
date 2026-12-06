@@ -169,6 +169,7 @@ export const ENGINE_OPTIONS = [
   { value: "copilot", label: "Copilot (.github/copilot-instructions.md)" },
   { value: "pi", label: "Pi (.pi/ — extension, agents, hooks; requires Pi >= 1.1.0)" },
   { value: "opencode", label: "OpenCode (.opencode/ — agents, skills, commands)" },
+  { value: "grok", label: "Grok Build (.grok/ — rules, skills, agents)" },
 ];
 
 type EngineId = (typeof ENGINES)[number];

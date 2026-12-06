@@ -437,6 +437,15 @@ export const ENGINE_OUTPUTS: EngineOutputs[] = [
     ],
     textDirs: [".opencode"],
   },
+  {
+    engine: "grok",
+    markers: [
+      { kind: "file", path: ".grok/rules/navori.md", style: "html" },
+      { kind: "recursive", dir: ".grok/skills", ext: ".md", style: "html" },
+      { kind: "flat", dir: ".grok/agents", ext: ".md", style: "html" },
+    ],
+    textDirs: [".grok"],
+  },
 ];
 
 /**

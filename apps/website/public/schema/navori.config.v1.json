@@ -35,7 +35,8 @@
           "copilot",
           "codex",
           "pi",
-          "opencode"
+          "opencode",
+          "grok"
         ]
       }
     },

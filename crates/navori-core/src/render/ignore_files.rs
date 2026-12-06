@@ -27,7 +27,7 @@ pub const PRETTIERIGNORE_MANAGED_ID: &str = "prettierignore-harness";
 
 /// `engineOwnedPaths` input per engine of `ENGINE_OUTPUTS`, in its order: marker files and
 /// directories, then `textDirs`, then `generated`.
-pub const ENGINE_OUTPUTS: [(&str, &[&str]); 7] = [
+pub const ENGINE_OUTPUTS: [(&str, &[&str]); 8] = [
     (
         "claude",
         &[
@@ -73,6 +73,16 @@ pub const ENGINE_OUTPUTS: [(&str, &[&str]); 7] = [
             ".opencode/skills",
             ".opencode/commands",
             ".opencode",
+        ],
+    ),
+    (
+        "grok",
+        &[
+            ".grok/rules/navori.md",
+            ".grok/rules",
+            ".grok/skills",
+            ".grok/agents",
+            ".grok",
         ],
     ),
 ];

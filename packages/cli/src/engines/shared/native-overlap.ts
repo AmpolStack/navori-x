@@ -243,7 +243,7 @@ const MANAGED_BLOCK_IDS: readonly string[] = [
 ];
 
 /** Bundled plugins under `packages/plugins/`. */
-const PLUGIN_IDS: readonly string[] = ["acli", "codegraph", "engram", "gh", "tgrep"];
+const PLUGIN_IDS: readonly string[] = ["acli", "codegraph", "engram", "gh", "npx-skills", "tgrep"];
 
 /** Scripts bundled plugins copy into `.claude/scripts` (and `.codex/scripts` when registered). */
 const PLUGIN_SCRIPT_IDS: readonly string[] = ["tgrep/guard-search-routing.sh"];
@@ -312,8 +312,9 @@ function support(
   prose: EngineSupport,
   pi: EngineSupport = "unsupported",
   opencode: EngineSupport = "unsupported",
+  grok: EngineSupport = "unsupported",
 ): Support {
-  return { claude, codex, pi, "agents-md": prose, cursor: prose, copilot: prose, opencode };
+  return { claude, codex, pi, "agents-md": prose, cursor: prose, copilot: prose, opencode, grok };
 }
 
 const PI_SUPPORT: Readonly<Record<PiParityState, EngineSupport>> = {
@@ -398,8 +399,8 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
   ...ROSTER_AGENTS.map(({ id }) =>
     complementa(
       { kind: "agent", id },
-      // OpenCode renders agents too, so it is the one non-prose engine outside Claude/Codex.
-      support("emit", "emit", "n/a", "unsupported", "emit"),
+      // OpenCode and Grok render agents too, so they are the non-prose engines outside Claude/Codex.
+      support("emit", "emit", "n/a", "unsupported", "emit", "emit"),
       "No verified native equivalent; emitted everywhere the engine has agents.",
     ),
   ),
@@ -411,6 +412,7 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
         inEngineScope(WORKFLOW_SKILL_ENGINES[id], "codex") ? "emit" : "unsupported",
         "n/a",
         "unsupported",
+        "emit",
         "emit",
       ),
       "No verified native equivalent; emitted everywhere the engine has skills.",
@@ -437,8 +439,8 @@ export const OVERLAP_ROWS: readonly OverlapRow[] = [
       { kind: "managed-block", id },
       // Spec 0064: the Claude-only appendix is written for `CLAUDE.md` alone.
       id === "claude-apendice"
-        ? support("emit", "n/a", "n/a", "n/a")
-        : support("emit", "emit", "emit"),
+        ? support("emit", "n/a", "n/a", "n/a", "n/a", "n/a")
+        : support("emit", "emit", "emit", "unsupported", "unsupported", "emit"),
       "Prose contract; no verified native equivalent.",
     ),
   ),

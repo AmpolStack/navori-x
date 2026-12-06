@@ -564,6 +564,76 @@ const OPENCODE_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Objec
 });
 
 /**
+ * grok: agent files declare `readonly` instead of Claude's `tools:` list, so the write-capable
+ * pair is the edit (write/patch) and shell actions, for all four roles.
+ */
+const GROK_ANALYTIC_WRITE_TOOLS = sameForEveryRole(["edit", "shell"]);
+
+/**
+ * grok renders rules, skills and agents; it ships no plugin, so every hook-based control stays
+ * unenforced. Declared one by one because grok renders agents: calling it a prose engine would
+ * misstate `analytic-write-tools` and the skill root.
+ */
+const GROK_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Object.freeze({
+  "master-plan": {
+    state: "unsupported",
+    reason: "fase 2 de la spec 0034: la skill no se renderiza y no hay hook de arranque",
+  },
+  "plan-gate": {
+    state: "unsupported",
+    reason:
+      "No tool-dispatch hook without a Grok plugin; the orchestrator prompt states the workplan " +
+      "rule but nothing blocks a dispatch.",
+  },
+  "markdown-ownership": {
+    state: "unsupported",
+    reason: "No hook without a plugin, so the scribe-owns-Markdown rule stays prose only.",
+  },
+  "handoff-shape": {
+    state: "unsupported",
+    reason:
+      "Grok exposes no subagent-stop hook without a plugin, so a malformed impl handoff is not " +
+      "flagged.",
+  },
+  "handoff-consumer": {
+    state: "advisory",
+    reason:
+      "The rendered orchestrator prompt calls `navx handoff check` before a scribe or reviewer " +
+      "consumes an existing impl handoff; no hook enforces it.",
+  },
+  "analytic-write-tools": {
+    state: "advisory",
+    reason:
+      "Each agent file declares `readonly` when it lacks Write/Edit; Grok honors that flag, but " +
+      "nothing guarantees a shell command stays inside the declared scope.",
+  },
+  "local-skill-discovery": {
+    state: "unsupported",
+    reason:
+      "The Grok render does not materialize `project.localSkills`, so a listed id is not " +
+      "discoverable under `.grok/skills/`.",
+  },
+  "acceptance-evidence": {
+    state: "unsupported",
+    reason:
+      "No host hook records a criterion's run, so there is no Grok evidence for `navx plan update` " +
+      "to read.",
+  },
+  "repeat-failure-advice": {
+    state: "unsupported",
+    reason: "No hook observes repeated shell failures.",
+  },
+  "compact-advice": {
+    state: "unsupported",
+    reason: "No plugin injects context-size advice after a publisher dispatch.",
+  },
+  "general-purpose-confirm": {
+    state: "unsupported",
+    reason: "No pre-dispatch hook intercepts Grok's default subagent.",
+  },
+});
+
+/**
  * The three prose engines (`agents-md`, `cursor`, `copilot`) share one render
  * path and, with it, an identical control table — same rationale as
  * `PROSE_ENGINE_UNSUPPORTED_SURFACES` above.
@@ -627,6 +697,37 @@ const PROSE_CONTROLS: Readonly<Record<ControlId, ControlDeclaration>> = Object.f
     reason: "Prose engines render no hooks (unsupportedSurfaces: defensive-hooks).",
   },
 });
+
+/**
+ * grok: rules, skills and agents render, but the Terminal UI has no project-level hook or
+ * permission file navori can own without a Grok plugin, and `models.*` are Claude aliases.
+ */
+const GROK_ENGINE_UNSUPPORTED_SURFACES: readonly UnsupportedSurface[] = [
+  {
+    surface: "defensive-hooks",
+    reason:
+      "Grok configures hooks through its plugin/settings surface; the render ships no Grok " +
+      "plugin, so none of the shared defensive or quality-gate hook scripts run under this engine.",
+  },
+  {
+    surface: "permission-rules",
+    reason:
+      "settings.json permission rules are Claude Code's; the render writes no Grok permission " +
+      "file, and an agent's `readonly` flag only scopes that agent.",
+  },
+  {
+    surface: "per-agent-model",
+    reason:
+      "config.models.* holds Claude aliases (opus/sonnet/haiku); Grok needs its own model id or " +
+      "`inherit`, so the render omits `model` and the session model applies.",
+  },
+  {
+    surface: "plugin-blocks",
+    reason:
+      "Plugin blocks assume Claude Code infrastructure (hooks, settings.json); the Grok render " +
+      "skips them.",
+  },
+];
 
 export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapabilities>> = Object.freeze({
   claude: {
@@ -1078,6 +1179,14 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapabilities>>
     ],
     controls: OPENCODE_CONTROLS,
     analyticWriteTools: OPENCODE_ANALYTIC_WRITE_TOOLS,
+  },
+  grok: {
+    id: "grok",
+    label: "Grok Build (.grok/)",
+    ownsAgentsMd: false,
+    unsupportedSurfaces: GROK_ENGINE_UNSUPPORTED_SURFACES,
+    controls: GROK_CONTROLS,
+    analyticWriteTools: GROK_ANALYTIC_WRITE_TOOLS,
   },
   "agents-md": {
     id: "agents-md",

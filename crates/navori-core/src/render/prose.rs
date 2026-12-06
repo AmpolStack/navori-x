@@ -77,10 +77,19 @@ pub const COPILOT: ProseSpec = ProseSpec {
     user_section: USER_SECTION,
 };
 
+/// Grok Build Terminal UI rules.
+pub const GROK: ProseSpec = ProseSpec {
+    engine: "grok",
+    dest: ".grok/rules/navori.md",
+    managed_id: "navori-grok",
+    header: "# Navori — reglas del proyecto\n",
+    user_section: USER_SECTION,
+};
+
 /// The adapter of a prose engine id.
 #[must_use]
 pub fn prose_spec(engine: &str) -> Option<ProseSpec> {
-    [AGENTS_MD, CURSOR, COPILOT]
+    [AGENTS_MD, CURSOR, COPILOT, GROK]
         .into_iter()
         .find(|spec| spec.engine == engine)
 }

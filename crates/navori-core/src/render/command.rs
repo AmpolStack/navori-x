@@ -37,6 +37,7 @@ use crate::render::codex_trust::{default_codex_home_config_path, read_codex_trus
 use crate::render::collect::{PendingWrite, RepoView, SkippedFile};
 use crate::render::context::Lang;
 use crate::render::doc_budget::{DocBudget, measure_doc_budget};
+use crate::render::grok::{GrokEngineInput, GrokPlan, plan_grok_engine};
 use crate::render::ignore_files::{
     IgnoreFile, plan_gitignore, plan_prettierignore, scan_orphaned_engine_outputs,
 };
@@ -164,6 +165,8 @@ pub struct ExtraEngine {
     pub pi: Option<PiEnginePlan>,
     /// The OpenCode engine's plan.
     pub opencode: Option<OpenCodePlan>,
+    /// The Grok Terminal UI engine's plan.
+    pub grok: Option<GrokPlan>,
     /// The snapshot its write took, when it overwrote an existing file.
     pub backup_path: Option<String>,
 }
@@ -207,6 +210,13 @@ impl ExtraEngine {
                 .map(|w| (w.rel_path.as_str(), w.status.as_str()))
                 .collect();
         }
+        if let Some(grok) = &self.grok {
+            return grok
+                .pending
+                .iter()
+                .map(|w| (w.rel_path.as_str(), w.status.as_str()))
+                .collect();
+        }
         self.plan
             .write
             .iter()
@@ -230,6 +240,9 @@ impl ExtraEngine {
         if let Some(opencode) = &self.opencode {
             return opencode.skipped.iter().collect();
         }
+        if let Some(grok) = &self.grok {
+            return grok.skipped.iter().collect();
+        }
         self.plan.skipped.iter().collect()
     }
 
@@ -244,6 +257,9 @@ impl ExtraEngine {
         }
         if let Some(opencode) = &self.opencode {
             return &opencode.warnings;
+        }
+        if let Some(grok) = &self.grok {
+            return &grok.warnings;
         }
         &self.plan.warnings
     }
@@ -608,6 +624,34 @@ fn commit_opencode(
     ))
 }
 
+/// `prepareGrokEngine(...).commit()`: one `commitWrites` over the planned files.
+///
+/// # Errors
+/// [`RenderError::Commit`] where the TS throws.
+fn commit_grok(
+    apply: &mut Apply<'_>,
+    repo_root: &Path,
+    grok: &mut GrokPlan,
+    lang: Lang,
+) -> Result<(Option<String>, usize), RenderError> {
+    let input = CommitInput {
+        cwd: repo_root,
+        backup_exclude: &[],
+        dry_run: false,
+        write_last: None,
+        engine_label: Some("Grok"),
+        removals_best_effort: false,
+        lang,
+        now: apply.now,
+    };
+    let committed = commit_writes(apply.fs, apply.backups, &mut grok.pending, &[], &input)
+        .map_err(RenderError::Commit)?;
+    Ok((
+        committed.backup_path.map(|p| p.display().to_string()),
+        committed.real_writes,
+    ))
+}
+
 /// `appendCodexTrustHint`'s test: the project or a registered hook still lacks Codex's trust.
 ///
 /// # Errors
@@ -767,7 +811,7 @@ pub fn plan_target(
     let has_pi = engines.iter().any(|e| e == "pi");
     for engine in engines
         .iter()
-        .filter(|e| !matches!(e.as_str(), "claude" | "codex" | "pi" | "opencode"))
+        .filter(|e| !matches!(e.as_str(), "claude" | "codex" | "pi" | "opencode" | "grok"))
     {
         // An engine without an adapter stays the TS's.
         prose_spec(engine).ok_or(RenderError::Delegate)?;
@@ -855,6 +899,7 @@ pub fn plan_target(
             codex: None,
             pi: None,
             opencode: None,
+            grok: None,
             backup_path: None,
         };
         let owned_paths = || -> Result<String, RenderError> {
@@ -886,6 +931,17 @@ pub fn plan_target(
                 plan_opencode_engine(view, &config.data, preset.as_ref(), floor.as_deref(), lang)
                     .map_err(|_| RenderError::Delegate)?,
             );
+        } else if engine == "grok" {
+            let preset = load_engine_preset(&config.data, repo_root)?;
+            let grok_input = GrokEngineInput {
+                repo_root,
+                config: &config.data,
+                preset: preset.as_ref(),
+                prose_options,
+                ambient_floor: floor.as_deref(),
+            };
+            entry.grok =
+                Some(plan_grok_engine(view, &grok_input, lang).map_err(|_| RenderError::Delegate)?);
         } else if engine == "agents-md" && has_codex {
             entry.plan.warnings = vec![i18n::agents_md_redundant_with_codex(lang).to_owned()];
         } else if engine == AGENTS_MD.engine {
@@ -930,10 +986,12 @@ pub fn commit_target(
             engine.codex.as_mut(),
             engine.pi.as_mut(),
             engine.opencode.as_mut(),
+            engine.grok.as_mut(),
         ) {
-            (Some(codex), _, _) => commit_codex(apply, repo_root, codex, lang)?,
-            (_, Some(pi), _) => commit_pi(apply, repo_root, pi, lang)?,
-            (_, _, Some(opencode)) => commit_opencode(apply, repo_root, opencode, lang)?,
+            (Some(codex), _, _, _) => commit_codex(apply, repo_root, codex, lang)?,
+            (_, Some(pi), _, _) => commit_pi(apply, repo_root, pi, lang)?,
+            (_, _, Some(opencode), _) => commit_opencode(apply, repo_root, opencode, lang)?,
+            (_, _, _, Some(grok)) => commit_grok(apply, repo_root, grok, lang)?,
             _ => commit_prose(apply, repo_root, &engine.plan, lang)?,
         };
         engine.backup_path = backup;
@@ -1557,6 +1615,45 @@ mod tests {
         let report = human_report(Clack { unicode: false }, ".", &plan);
         assert!(report.contains("engine opencode"));
         assert!(report.contains(".opencode/agents/orchestrator.md"));
+        Ok(())
+    }
+
+    #[test]
+    fn grok_engine_is_listed_in_the_render_report() -> Result<(), String> {
+        let config =
+            read(br#"{"name":"demo","preset":"custom","engines":["grok"],"language":"en"}"#)
+                .map_err(|error| format!("{error:?}"))?;
+        let view = MapView::default();
+        let plan = plan_render(&view, &config, Path::new("."), &RenderOptions::default())
+            .map_err(|error| format!("{error:?}"))?;
+
+        let engine = plan
+            .extra_engines
+            .iter()
+            .find(|engine| engine.engine == "grok")
+            .ok_or_else(|| "missing grok engine".to_owned())?;
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".grok/agents/orchestrator.md")
+        );
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".grok/rules/navori.md")
+        );
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".grok/skills/verify-before-done/SKILL.md")
+        );
+
+        let report = human_report(Clack { unicode: false }, ".", &plan);
+        assert!(report.contains("engine grok"));
+        assert!(report.contains(".grok/agents/orchestrator.md"));
         Ok(())
     }
 }

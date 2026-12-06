@@ -13,6 +13,7 @@ export const ENGINES = [
   "codex",
   "pi",
   "opencode",
+  "grok",
 ] as const;
 const MODELS = ["opus", "sonnet", "haiku"] as const;
 const COMMITS = ["conventional", "conventional-es", "free"] as const;

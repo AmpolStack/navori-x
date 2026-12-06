@@ -116,7 +116,7 @@ const SHELL: CommentStyle = CommentStyle::Shell;
 
 /// `ENGINE_OUTPUTS` (marker sources and text roots; `generated` lives in
 /// [`crate::render::ignore_files::ENGINE_OUTPUTS`]).
-const ENGINE_OUTPUTS: [EngineOutputs; 7] = [
+const ENGINE_OUTPUTS: [EngineOutputs; 8] = [
     EngineOutputs {
         engine: "claude",
         markers: &[
@@ -172,6 +172,15 @@ const ENGINE_OUTPUTS: [EngineOutputs; 7] = [
             MarkerSource::Flat(".opencode/commands", ".md", HTML),
         ],
         text_dirs: &[".opencode"],
+    },
+    EngineOutputs {
+        engine: "grok",
+        markers: &[
+            MarkerSource::File(".grok/rules/navori.md", HTML),
+            MarkerSource::Recursive(".grok/skills", ".md", HTML),
+            MarkerSource::Flat(".grok/agents", ".md", HTML),
+        ],
+        text_dirs: &[".grok"],
     },
 ];
 

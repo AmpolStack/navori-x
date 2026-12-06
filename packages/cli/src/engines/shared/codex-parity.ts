@@ -847,7 +847,7 @@ export const CODEX_PARITY: Readonly<Record<string, CodexParity>> = Object.freeze
       ),
     ],
     // Bundled plugins; the script-level gaps live on their plugin-script rows.
-    ...igualUnits("plugin", ["acli", "codegraph", "engram", "gh", "tgrep"]),
+    ...igualUnits("plugin", ["acli", "codegraph", "engram", "gh", "npx-skills", "tgrep"]),
     [
       "plugin-script:tgrep/guard-search-routing.sh",
       verified(

@@ -25,6 +25,7 @@ pub mod command;
 pub mod context;
 pub mod doc_budget;
 pub mod frontmatter;
+pub mod grok;
 pub mod harness_files;
 pub mod harness_plan;
 pub mod hook_includes;
