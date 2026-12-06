@@ -36,6 +36,7 @@ pub mod mcp_file;
 pub mod native_hook;
 pub mod native_hooks;
 pub mod nested_gitignore;
+pub mod opencode;
 pub mod owned_paths;
 pub mod pi_compat;
 pub mod pi_engine;
