@@ -222,7 +222,7 @@ navx codex trust             # solo si usás Codex
 
 ---
 
-## 6. Fuentes externas: importar skills, agentes y comandos
+## 6. Fuentes externas: importar skills, agentes, comandos, hooks y MCP
 
 `groups` registra un repositorio Git como fuente y materializa solo los assets que listes: skills,
 agentes, comandos, hooks y MCP (estos dos con opt-in).
@@ -252,7 +252,7 @@ En `navori.config.json`:
 - `ref` es opcional; si falta se usa `HEAD`. El comando guarda después el **SHA** resuelto.
 - `targets` es opcional: roots de engine donde escribir. Sin `targets` las skills usan el root
   compartido `.agents/skills`.
-- Al menos uno de `skills`, `agents` o `commands` debe estar presente.
+- Al menos uno de `skills`, `agents`, `commands`, `hooks` o `mcp` debe estar presente.
 
 Formatos donde busca cada skill:
 

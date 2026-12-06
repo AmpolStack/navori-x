@@ -11,6 +11,19 @@ mantiene el nombre interno `navori` en algunos mensajes.
 | `navx` | Extensión de este fork. |
 | `navx-only` | Comando que no aparece en la ayuda raíz de navori; existe solo en `navx`. |
 
+## Qué añade `navx`
+
+Todo lo de navori sigue disponible. Las diferencias de CLI son:
+
+| Añadido | Dónde |
+|---|---|
+| `groups` en `navori.config.json` (alias deprecado: `skillGroups`) | Config |
+| `navx add group:<id>` | Materializa un grupo ya declarado. |
+| `navx add source <link>` | Clona una fuente Git y elige skills, agentes, comandos, hooks y MCP. |
+| `--target` y `--hooks`/`--mcp` en `add` | Roots destino e importación opt-in de hooks/MCP. |
+| `navx memory promote` | Promoción gobernada a Engram (binario nativo, oculto). |
+| Engines `opencode`, `grok`, `antigravity` | Config y `navx configure engines`. |
+
 ## Raíz
 
 | Comando | Origen | Qué hace |
@@ -149,7 +162,9 @@ skills, agents, commands, hooks, MCP
 | `accept` / `reject` | Registra el veredicto del usuario. |
 | `migrate` | Migra una etapa v1 a v2. |
 | `template` | Imprime una plantilla. |
-| `delivery-*` | Flujo de entregas (slice, baseline, queue, review, presentación, decisión, publicación). |
+| `delivery-check` | Verifica la preparación de la entrega sin escribir. |
+| `delivery-slice`, `delivery-baseline`, `delivery-queue`, `delivery-revoke`, `delivery-criterion` | Autorización y alcance de la entrega (v1, read-only). |
+| `delivery-review`, `delivery-present`, `delivery-decision`, `delivery-publication` | Review, demo, decisión y publicación de la entrega (v1, read-only). |
 | `mode`, `ux`, `advance`, `part`, `close` | Etapas v1 (read-only). |
 
 ## `handoff`
