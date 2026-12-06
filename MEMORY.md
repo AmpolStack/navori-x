@@ -302,6 +302,8 @@ T5.4 (hooks/MCP con opt-in).
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
   solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.4 con
   opt-in y allowlist, nunca importación automática.
+- **Release:** `@navori-x/*@0.13.0` se publicó antes de T5.1; el descubrimiento por proveedor y
+  `targets` vive en `feat/navx` y saldrá en la próxima release.
 
 ## Invariantes
 
