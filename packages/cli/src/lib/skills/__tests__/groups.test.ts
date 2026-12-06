@@ -296,6 +296,46 @@ describe("materializeSkillGroup", () => {
     expect(sourceSlug("https://github.com/acme/agent-skills.git")).toBe("acme-agent-skills");
   });
 
+  it("maps agents and commands per target and warns on unsupported roots", () => {
+    const repo = scratch("mapping-repo");
+    git(repo, ["init", "-q"]);
+    mkdirSync(join(repo, ".claude/agents"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/agents/reviewer.md"),
+      "---\nname: reviewer\ndescription: Review\ntools: Read, Bash\n---\n\nBody.\n",
+    );
+    mkdirSync(join(repo, ".claude/commands"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/commands/plan.md"),
+      "---\ndescription: Plan\n---\n\nPlan body.\n",
+    );
+    commit(repo, "mapping");
+    const cwd = scratch("mapping-cwd");
+    const config = NavoriConfigSchema.parse({
+      name: "demo",
+      preset: "custom",
+      engines: ["claude", "grok"],
+    });
+
+    const result = materializeSkillGroup(
+      cwd,
+      "mapping",
+      {
+        source: localSourceUrl(repo),
+        agents: ["reviewer"],
+        commands: ["plan"],
+        targets: ["claude", "grok"],
+      },
+      config,
+    );
+
+    expect(readFileSync(join(cwd, ".grok/agents/reviewer.md"), "utf8")).toContain("readonly: true");
+    expect(existsSync(join(cwd, ".claude/agents/reviewer.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".claude/commands/plan.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".grok/commands/plan.md"))).toBe(false);
+    expect(result.warnings.some((warning) => warning.includes('command "plan"'))).toBe(true);
+  });
+
   it("surfaces a Git failure as a git error", () => {
     const { config } = fixture();
     const cwd = scratch("cwd");
