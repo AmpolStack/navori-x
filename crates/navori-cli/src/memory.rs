@@ -86,6 +86,12 @@ fn parse<'a>(tokens: &'a [&'a str]) -> Option<Options<'a>> {
                 }
                 options.cwd = Some(value);
             }
+            other if let Some(value) = other.strip_prefix("--cwd=") => {
+                if options.cwd.is_some() || value.is_empty() || value.starts_with('-') {
+                    return None;
+                }
+                options.cwd = Some(value);
+            }
             other if other.starts_with('-') => return None,
             _ => return None,
         }
@@ -325,6 +331,13 @@ mod tests {
                 apply: true,
                 yes: true,
                 json: true,
+            })
+        );
+        assert_eq!(
+            parse(&["--cwd=repo"]),
+            Some(Options {
+                cwd: Some("repo"),
+                ..Options::default()
             })
         );
         for argv in [
