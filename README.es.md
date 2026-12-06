@@ -195,7 +195,7 @@ El desarrollo local y el CI usan Node 26.13.0 (fijado en `.nvmrc`) y bun 1.4.4; 
 
 ```bash
 bun install
-bun run check:env             # Node, Bun, Rust y checkout LF
+bun run check:env             # Node, Bun, Rust and LF checkout
 bun run build                 # build de todos los paquetes
 
 bun check                     # quality gate completo (lo que corre el job checks de CI)
