@@ -224,6 +224,33 @@
 
 ---
 
+## Fase 5 — Fuentes externas
+
+- [x] **T5.1 Roots por proveedor y destino** (`b6c44498`)
+  - `skillGroups` busca el layout neutral `skills/` y después `.claude/skills`, `.agents/skills`,
+    `.opencode/skills`, `.grok/skills` y `.cursor/skills`.
+  - `targets` en el grupo o `navx add group:<id> --target <engines>` elige el root destino
+    (`.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills`, `.cursor/skills`).
+  - Sin target se conserva `.agents/skills` por compatibilidad.
+  - Commit: `feat(skills): descubrir roots por proveedor y destino`
+
+- [ ] **T5.2 Importar agentes**
+  - Roots `.claude/agents`, `.opencode/agents`, `.grok/agents`, `.agents/agents` y `agents/`.
+  - Mapeo de frontmatter por engine destino (description, tools, model, mode, steps, readonly).
+  - Preview por defecto, `ref` pinneado y bloques gestionados.
+  - Criterio: un agente Claude se importa a OpenCode/Grok/Antigravity sin campos inválidos; los
+    engines sin agentes Markdown se omiten con un aviso.
+
+- [ ] **T5.3 Importar comandos**
+  - Claude y OpenCode tienen commands; Grok y Antigravity no.
+  - Criterio: importar a los que lo soportan y avisar/convertir a skill en los demás.
+
+- [ ] **T5.4 Hooks y MCP con opt-in**
+  - Solo con `--hooks`/`--mcp` y allowlist explícita; nunca automático.
+  - Criterio: preview con el comando/URL y confirmación; nada se registra sin opt-in.
+
+---
+
 ## Validación por fase
 
 ```bash

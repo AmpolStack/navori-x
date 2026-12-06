@@ -17,6 +17,7 @@
 | Engines | `opencode`, `grok`, `antigravity` (Rust-first) |
 | Plugins | `npx-skills` |
 | Config | `skillGroups` |
+| Fuentes externas | `skillGroups` con roots por proveedor y `targets` por engine (T5.1); agentes/comandos/hooks/MCP por fases |
 | CLI | `navx add group:<id>`, `navx memory promote` |
 | Memoria | Extensión de la write-gate existente; sin escritura automática |
 

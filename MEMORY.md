@@ -19,6 +19,9 @@
 5. **Memoria gobernada:** se reutiliza `engram-write-guard` + `engram-grant-policy`; se añade `navx memory promote` con dry-run por defecto y journal efímero. Nada escribe en Engram automáticamente.
 6. **Sin operaciones de GitHub/gh** por ahora; todo local.
 7. **Commits** atómicos con Conventional Commits (`conventional-es`).
+8. **Fuentes externas:** `skillGroups` importa skills desde un repo Git pinneado; descubre el layout
+   neutral y los roots por proveedor, y escribe en el root del engine elegido con `targets`. Los
+   agentes/comandos/hooks/MCP se añaden por fases; hooks y MCP solo con opt-in explícito.
 
 ## Toolchain (Windows + WSL)
 
@@ -165,11 +168,14 @@ Validado sobre `feat/navx` en `d2054617`.
   T3.3 (`8e0202fa`) y T3.4 (`cdea4d0a`).
 - [x] Fase 4: memoria gobernada — T4.1 (`a3e7e77e`), T4.2 (`9f04b39a`), T4.3 (`4f928ac0`)
   y T4.4 (`f279584d`).
+- [ ] Fase 5: fuentes externas — T5.1 (`b6c44498`); siguen agentes, comandos y hooks/MCP.
 
 ## Siguiente tarea
 
-Fases 0–4 completas y gate completo verde en el clone WSL-native. `upstream/main` sigue en
-`90fe7994` (0 commits nuevos), así que no hay rebase que hacer; repetirlo cuando upstream avance.
+T5.2: importar agentes Markdown desde `.claude/agents`, `.opencode/agents`, `.grok/agents`,
+`.agents/agents` y `agents/`, con mapeo de frontmatter por engine destino (description, tools,
+model, mode, steps, readonly), preview por defecto y `ref` pinneado. Después T5.3 (comandos) y
+T5.4 (hooks/MCP con opt-in).
 
 ## OpenCode (Fase 1)
 
@@ -281,6 +287,21 @@ Fases 0–4 completas y gate completo verde en el clone WSL-native. `upstream/ma
   OK.
 - Usa el `engram` real solo en `--apply --yes`; sin binario, el comando falla sin tocar el
   journal.
+
+## Fuentes externas (Fase 5)
+
+- **T5.1** (`b6c44498`): `skillGroups` busca el layout neutral (`skills/<id>/SKILL.md`,
+  `<id>/SKILL.md`, `skills/<id>.md`, `<id>.md`) y luego los roots `.claude/skills`,
+  `.agents/skills`, `.opencode/skills`, `.grok/skills` y `.cursor/skills`.
+  - `targets` en el grupo o `navx add group:<id> --target <engines>` elige el destino:
+    `.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills` o `.cursor/skills`.
+  - Sin target se conserva `.agents/skills` para no romper configs existentes.
+  - Schema TS/Rust y schema del sitio actualizados (`targets` opcional, no vacío).
+  - Tests: roots por proveedor, multi-target, target inválido, `--target` en `add`, schema
+    TS/Rust; `config_parity` verde.
+- **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
+  solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.4 con
+  opt-in y allowlist, nunca importación automática.
 
 ## Invariantes
 
