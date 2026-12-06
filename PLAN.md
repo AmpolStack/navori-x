@@ -131,9 +131,14 @@
     falta. Validado con la suite completa (843/0) y `test:assets` (4337 + 12).
   - Commit: `feat(plugins): añadir el plugin npx-skills`
 
-- [ ] **T2.2 Schema `skillGroups`**
-  - TS `schema.ts` y Rust `config.rs`; compatible con configs antiguas.
-  - Criterio: casos válidos e inválidos cubiertos en ambos lados.
+- [x] **T2.2 Schema `skillGroups`** (`859c8731`)
+  - TS `SkillGroupsSchema` y Rust `skill_group`/`skill_groups`; campo opcional, compatible con
+    configs antiguas.
+  - `source` y `skills` se trimmean; `skills` exige al menos uno; el id del grupo es kebab-case;
+    el grupo hace `passthrough` para conservar `ref` y selectores futuros.
+  - Schema del sitio regenerado (`apps/website/public/schema/navori.config.v1.json`).
+  - Criterio: casos válidos e inválidos en `schema.test.ts` (64) y en `config.rs`; suite completa
+    844/0 y `test:assets` 4337 + 12.
   - Commit: `feat(config): añadir grupos de skills`
 
 - [ ] **T2.3 Resolución de grupos**

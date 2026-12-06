@@ -75,8 +75,9 @@ Validado sobre `feat/navx` en `d2054617`.
 - `bun run typecheck`, `bun run check:scoped` y `bun run check:env` (Windows y Linux): OK.
 - `crates/ported.json` admite `opencode` en `render`; el oráculo TS↔Rust lo excluye del render y lo
   cubre con el golden Rust-only.
-- Tras T2.1 (`32387750`): `cargo test --workspace --locked` 843 passed / 0 failed, `test:assets`
-  4337 + 12 passed, `cargo fmt`/`clippy` y `check:fast` OK.
+- Tras T2.1 (`32387750`) y T2.2 (`859c8731`): `cargo test --workspace --locked` **844 passed /
+  0 failed** (126 binarios), `test:assets` **4337 + 12 passed**, `cargo fmt`/`clippy` y
+  `check:fast` OK.
 
 ## Arquitectura 0.13 (mapa real)
 
@@ -105,14 +106,13 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
-- [ ] Fase 2: `npx-skills` + `skillGroups` — T2.1 hecho (`b6660a5e`); sigue T2.2.
+- [ ] Fase 2: `npx-skills` + `skillGroups` — T2.1 (`b6660a5e`) y T2.2 (`859c8731`) hechos; sigue T2.3.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T2.2: schema `skillGroups` compatible con configs antiguas (`packages/cli/src/lib/config/schema.ts`
-y `crates/navori-core/src/config.rs`).
+T2.3: resolver grupos de skills (`source`, validar, fijar `ref`) y materializar en `.agents/skills/`.
 
 ## OpenCode (Fase 1)
 
@@ -146,7 +146,10 @@ y `crates/navori-core/src/config.rs`).
 - **T2.1** (`b6660a5e`): `packages/plugins/npx-skills/` declara `externalTool.checkBinary=npx`,
   `engines.node >=22.20`, instalación por plataforma + `installDocs`; registrado en
   `KNOWN_PLUGINS` TS/Rust y en la tabla de plugins. `add.test.ts` cubre registro + warning sin `npx`.
-- **Pendiente:** T2.2 schema `skillGroups`.
+- **T2.2** (`859c8731`): schema `skillGroups` en TS y Rust. `source`/`skills` trimmean, al menos una
+  skill, id kebab-case y `passthrough` para conservar `ref`; opcional para configs antiguas. Tests
+  TS (64) y Rust; schema del sitio regenerado.
+- **Pendiente:** T2.3 resolución de grupos.
 
 ## Invariantes
 
