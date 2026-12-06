@@ -2,6 +2,9 @@
 
 # navori
 
+> This is the `@navori-x/cli` fork: the command is `navx`, and the frozen TypeScript CLI ships as
+> `@navori-x/legacy`.
+
 Multi-agent harness and SDD scaffolder for Claude Code and other AI engines.
 
 `navori` brings your Claude Code setup (agents, skills, hooks, `CLAUDE.md`, and `AGENTS.md`) to multiple repositories with one command, preserving local customizations and existing work.
