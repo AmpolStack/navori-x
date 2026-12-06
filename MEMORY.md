@@ -98,8 +98,7 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-T1.2: plan del engine OpenCode en Rust (`crates/navori-core/src/render/opencode.rs`). Antes,
-commitear el entorno y el baseline (T0.3).
+T1.2: plan del engine OpenCode en Rust (`crates/navori-core/src/render/opencode.rs`).
 
 ## Invariantes
 
