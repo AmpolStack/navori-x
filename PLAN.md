@@ -174,9 +174,11 @@
   - Criterio: ambos docs con fuentes oficiales (checked 2026-12-05).
   - Commit: `docs: documentar formatos de grok y antigravity`
 
-- [ ] **T3.2 Engine `grok`**
-  - Nuevo `render/grok.rs`; registrar en TS + Rust; no tocar `cursor`.
-  - Criterio: `engines: ["grok"]` genera lo acordado; `cursor` sigue igual.
+- [x] **T3.2 Engine `grok`** (`b43c2896`)
+  - Nuevo `render/grok.rs`; registrado en TS + Rust; no toca `cursor`.
+  - Salidas: `.grok/rules/navori.md`, `.grok/skills/<id>/SKILL.md`, `.grok/agents/<id>.md`;
+    comandos omitidos porque una skill ya es slash command.
+  - Criterio: `engines: ["grok"]` planifica y reporta esas rutas; `cursor` sigue igual.
   - Commit: `feat(render): añadir el engine grok`
 
 - [ ] **T3.3 Engine `antigravity`**

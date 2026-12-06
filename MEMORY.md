@@ -2,7 +2,7 @@
 
 > Estado persistente del proyecto. Actualizar al cerrar cada tarea.
 
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-06
 - **Base:** `UlisesCm/navori-harness` tag `v0.13.0` (commit `90fe7994`)
 - **Rama de trabajo:** `feat/navx`
 - **Binario:** `navx` · **Paquete:** `navori` (el renombrado a `@navori-x/cli` se difiere a T0.7)
@@ -107,13 +107,14 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
 - [x] Fase 2: `npx-skills` + `skillGroups` — T2.1–T2.5 completos (`b6660a5e`, `859c8731`, `e2001886`, `9c984c82`, `e5ffc47e`).
-- [ ] Fase 3: `grok` + `antigravity` — T3.1 documentado (`52762d62`); sigue T3.2.
+- [ ] Fase 3: `grok` + `antigravity` — T3.1 documentado (`52762d62`) y T3.2 implementado
+  (`b43c2896`); sigue T3.3.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T3.2: engine `grok` en Rust. Destinos según `docs/grok.md`: `.grok/rules/<id>.md`,
-`.grok/skills/<id>/SKILL.md`, `.grok/agents/<id>.md`; no tocar `cursor` ni renderizar `.mdc`.
+T3.3: engine `antigravity` en Rust. Destinos según `docs/antigravity.md`:
+`.agents/rules/*.md`, `.agents/skills/<id>/SKILL.md` y `.agents/mcp_config.json`.
 
 ## OpenCode (Fase 1)
 
@@ -161,7 +162,26 @@ T3.2: engine `grok` en Rust. Destinos según `docs/grok.md`: `.grok/rules/<id>.m
 
 - **T3.1** (`52762d62`): `docs/grok.md` y `docs/antigravity.md` con formatos, rutas, frontmatter,
   límites, mapping de navori y fuentes oficiales (checked 2026-12-05).
-- **Pendiente:** T3.2 engine Grok, T3.3 Antigravity, T3.4 verificación cruzada.
+- **T3.2** (`b43c2896`): `render/grok.rs` para la Terminal UI: `.grok/rules/navori.md`,
+  `.grok/skills/<id>/SKILL.md` y `.grok/agents/<id>.md`. Los agentes emiten `name`/`description`
+  y `readonly: true` cuando el rol no tiene `Write`/`Edit`; `model` se omite porque
+  `config.models.*` son alias de Claude. No hay comandos: la skill ya es slash command. `cursor`
+  queda intacto y `grok` no escribe `.cursor/rules/*.mdc`.
+- **Pendiente:** T3.3 Antigravity, T3.4 verificación cruzada.
+
+### Validación T3.2 (2026-12-06, `b43c2896`)
+
+- WSL sobre `/mnt/c`: `cargo check -p navori-core --all-targets`, `cargo fmt --check` y
+  `cargo clippy -p navori-core --all-targets -- -D warnings`: OK.
+- `cargo test -p navori-core --lib render::`: 40 passed / 0 failed (incluye `render::grok`).
+- `cargo test -p navori-cli --test render`: 15 passed / 0 failed.
+- Windows: `bun run typecheck` y `gen:schemas` OK; `native-overlap` y `engine-capabilities`
+  verdes con Vitest. Fallos preexistentes fuera del cambio: dos tests de
+  `workspace-skill-dedup` comparan rutas con `/` en Windows, `rust-oracle` es Unix-only y
+  `conflict_markers_every_path_a_full_render_writes_is_scanned` devuelve `Delegate` por el
+  entorno del clone WSL, también en `62f46ce9`.
+- Fix de paridad incluido: `plugin:npx-skills` faltaba en `PLUGIN_IDS`/`CODEX_PARITY` desde
+  T2.1; se añadió y se regeneró `docs/native-overlap.md`.
 
 ## Invariantes
 
@@ -196,8 +216,8 @@ wsl -d Ubuntu -- bash -lc 'cd ~/navori-x-wsl && ~/.bun/bin/bun run test:assets &
 
 ## Riesgos abiertos
 
-1. **Grok Build:** formatos en `docs/grok.md`; falta decidir Terminal UI (`.grok/`) vs Agents Window
-   (`.agents/`) y implementar T3.2.
+1. **Grok Build:** Terminal UI elegida (`.grok/`); T3.2 implementado y pendiente la verificación
+   cruzada de T3.4 (golden y doctor).
 2. **Node 26:** `fnm` no cambia el default global; cada shell de test necesita `fnm use 26` (o el hook `fnm env --use-on-cd`).
 3. **`render --engine`:** no existe upstream; decidir flag nuevo o render por config.
 4. **Packaging:** el renombrado toca `build.rs`, postinstall y bins; T0.7 es el mayor riesgo de la Fase 0.
