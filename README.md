@@ -30,7 +30,7 @@ navx init --full
 
 `--recommended` runs the complete harness with software you already have (Engram is always active; `+gh` is enabled when the repository has a GitHub remote) and never installs anything. `--full` adds external providers (you must install their binaries; CodeGraph is opt-in), a strict policy (`posture`/`reviewRigor`/`testsForNewCode`), a required monorepo scan, and a required pre-commit hook.
 
-> 📦 npm: [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 🧬 original: [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) · 📖 CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
+> 📦 npm: [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 🧬 original: [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) · 📘 guía de uso: [`docs/navx-guide.md`](./docs/navx-guide.md) · 📖 CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
 
 > **Command name:** examples below that say `navori ...` are `navx ...` in this fork. The frozen
 > TypeScript CLI keeps the internal `navori` name, so it still recognizes its own version and

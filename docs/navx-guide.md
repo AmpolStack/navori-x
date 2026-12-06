@@ -1,0 +1,428 @@
+# Guía de uso de `navx`
+
+`navx` es el CLI de **navori-x**, un fork de
+[`navori-harness`](https://github.com/UlisesCm/navori-harness). Conserva el modelo de harness
+versionado de navori y añade engines, grupos de skills, empaquetado y memoria gobernada.
+
+Esta guía cubre el uso diario. Para el detalle de cada formato, están
+[Grok](./grok.md), [Antigravity](./antigravity.md) y
+[memoria gobernada](./memory-governance.md).
+
+---
+
+## 1. Instalación
+
+Requisitos: **Node >= 22.12** (recomendado Node 26) y `git`.
+
+```bash
+npm i -g @navori-x/cli
+navx --version
+```
+
+Sin instalación global:
+
+```bash
+npx --yes --package @navori-x/cli navx --version
+```
+
+En Windows, si PowerShell bloquea `npm.ps1`:
+
+```powershell
+npm.cmd i -g @navori-x/cli
+navx --version
+```
+
+El paquete es `@navori-x/cli`; el comando es `navx`. En Linux/macOS usa el binario nativo; en
+Windows y plataformas sin binario ejecuta el TypeScript congelado que viaja dentro del paquete.
+
+---
+
+## 2. Modelo mental
+
+1. **`navori.config.json`** es la fuente de verdad del repo.
+2. **`navx render`** calcula lo que cada engine necesita; **`--apply`** lo escribe.
+3. Los archivos gestionados llevan bloques `navori:managed` con `hash`, `version` y `source`.
+4. **`navx sync`** actualiza y resuelve conflictos; **`navx doctor`** detecta drift.
+5. Los cambios fuera de los bloques gestionados son tuyos y no se tocan.
+
+Flujo mínimo:
+
+```bash
+cd mi-repo
+navx init
+navx configure engines
+navx render --apply
+navx doctor
+```
+
+---
+
+## 3. Inicio rápido
+
+### Crear el harness
+
+```bash
+navx init                 # asistente
+navx init --recommended   # sin preguntas, sin instalar herramientas externas
+navx init --full          # + tgrep/acli, política estricta y pre-commit
+```
+
+`init` detecta el stack, escribe `navori.config.json`, registra el repo y renderiza.
+
+### Elegir engines
+
+```bash
+navx configure engines
+```
+
+O editar el config:
+
+```json
+{
+  "engines": ["claude", "opencode", "grok", "antigravity"]
+}
+```
+
+Después:
+
+```bash
+navx render --apply
+```
+
+### Ver el estado
+
+```bash
+navx status
+navx doctor
+```
+
+---
+
+## 4. Engines disponibles
+
+| Engine | Salida principal |
+|---|---|
+| `claude` | `CLAUDE.md`, `.claude/` (agentes, skills, hooks, settings) |
+| `codex` | `AGENTS.md`, `.agents/skills/`, `.codex/` |
+| `pi` | `.pi/`, `AGENTS.md`, `.agents/skills/` |
+| `agents-md` | `AGENTS.md` neutral |
+| `cursor` | `.cursor/rules/navori.mdc` |
+| `copilot` | `.github/copilot-instructions.md` |
+| `opencode` | `.opencode/agents`, `.opencode/skills`, `.opencode/commands` |
+| `grok` | `.grok/rules`, `.grok/skills`, `.grok/agents` |
+| `antigravity` | `.agents/rules`, `.agents/skills`, `.agents/mcp_config.json` |
+
+`grok` implementa la Terminal UI. Antigravity no renderiza subagentes en esta entrega. Ver
+[Grok](./grok.md) y [Antigravity](./antigravity.md).
+
+---
+
+## 5. Comandos del día a día
+
+### Render y sync
+
+```bash
+navx render                 # preview: no escribe
+navx render --apply         # escribe
+navx render --json          # resultado máquina
+navx render --all           # todos los repos del registro global
+navx render --all --prune   # + quita repos que ya no existen
+navx sync                   # actualiza con resolución de conflictos
+navx sync --dry-run         # preview
+navx sync --apply --yes     # sin preguntas
+```
+
+### Diagnóstico
+
+```bash
+navx doctor                 # config, drift, herramientas, versiones
+navx doctor --strict        # falla si hay problemas
+navx status                 # resumen rápido
+navx audit                  # uso del harness en sesiones
+```
+
+### Actualizar
+
+```bash
+navx update                 # actualiza el CLI y luego refresh
+navx refresh                # re-detecta y sincroniza
+```
+
+### Plugins
+
+```bash
+navx add tgrep              # registra e instala si hace falta
+navx add gh --skip-install  # solo registra
+navx remove tgrep           # desactiva y limpia sus bloques
+navx configure plugins      # menú interactivo
+```
+
+Plugins incluidos: `acli`, `codegraph`, `engram`, `gh`, `npx-skills`, `tgrep`.
+
+### Adoptar archivos propios
+
+```bash
+navx adopt .claude/agents/mia.md          # preview
+navx adopt .claude/agents/mia.md --apply  # envuelve el archivo bajo gestión
+```
+
+### Backup y migraciones
+
+```bash
+navx backup list
+navx backup restore <timestamp> --yes
+navx migrations list
+navx migrations restore <id> --yes
+```
+
+### Presets, workspaces y registro
+
+```bash
+navx preset init <id>       # preset local en .navori/presets/
+navx workspace init <name>
+navx workspace link         # registra el repo actual en un workspace
+navx workspace add-repo     # agrega otro repo al workspace
+navx ticket new             # crea un ticket del workspace
+navx registry ls
+navx scan                   # detecta workspaces de un monorepo
+```
+
+### Planificación, specs y entrega
+
+```bash
+navx plan classify
+navx plan render
+navx plan update
+navx plan check
+navx plan gate
+
+navx spec classify
+navx spec check
+
+navx master init
+navx master status
+navx master accept
+
+navx handoff check <feature>
+navx gate fast
+navx gate full
+navx receipt sign
+navx receipt check
+```
+
+### Conocimiento y herramientas
+
+```bash
+navx dominio list
+navx dominio show <id>
+navx dominio reindex
+navx tools notice
+navx codex trust             # solo si usás Codex
+```
+
+---
+
+## 6. Fuentes externas: importar skills desde otro repo
+
+**Sí, para skills.** `skillGroups` registra un repositorio Git como fuente y materializa solo las
+skills que listes. **No** importa agentes, hooks, comandos ni plugins: para eso hoy hay que
+clonar/copiar a mano o empaquetarlo como plugin/preset.
+
+### Configuración
+
+En `navori.config.json`:
+
+```json
+{
+  "skillGroups": {
+    "backend": {
+      "source": "github:acme/agent-skills",
+      "ref": "v1.2.0",
+      "skills": ["api-design", "postgres"]
+    }
+  }
+}
+```
+
+- `source` acepta `github:owner/repo`, `https://...`, `ssh://...`, `git@host:path` y `file://`.
+- `ref` es opcional; si falta se usa `HEAD`. El comando guarda después el **SHA** resuelto.
+- `skills` debe tener al menos una id kebab-case.
+
+Formatos donde busca cada skill:
+
+```text
+skills/<id>/SKILL.md
+<id>/SKILL.md
+skills/<id>.md
+<id>.md
+```
+
+### Materializar
+
+```bash
+navx add group:backend --engine opencode
+```
+
+El comando:
+
+1. clona el repo en un directorio temporal;
+2. hace checkout de `ref` o `HEAD`;
+3. copia solo las skills listadas y sus archivos de soporte;
+4. rechaza symlinks y rutas inseguras;
+5. envuelve `SKILL.md` en un bloque gestionado;
+6. persiste el SHA en `skillGroups.backend.ref`.
+
+Destino actual: **`.agents/skills/<id>/`**. Ese es el root compartido que leen Codex, Pi y
+Antigravity. OpenCode y Grok usan `.opencode/skills` y `.grok/skills`; si tu engine no lee
+`.agents/skills`, copiá la carpeta al root correspondiente o pedí la extensión del importador.
+
+### Qué **no** hace
+
+- No importa `agents/`, `hooks/`, `commands/` ni `mcp.json`.
+- No resuelve dependencias entre skills.
+- No actualiza automáticamente: volvé a ejecutar `navx add group:<id>` cuando cambie el `ref`.
+- No acepta un path local suelto; usá `file://` para un repo local.
+
+Para skills locales del proyecto, en cambio, usá `project.localSkills` y
+`.claude/skills/<id>/SKILL.md` (o el root del engine).
+
+---
+
+## 7. Plugin `npx-skills`
+
+`npx-skills` registra el uso de `npx` y sus instrucciones de instalación. No es un importador de
+repos; para importar skills usá `skillGroups`.
+
+```bash
+navx add npx-skills
+navx doctor
+```
+
+---
+
+## 8. Memoria gobernada
+
+El journal vive en `.navori/state/memory/journal.md` (ignorado por git):
+
+```markdown
+## Título
+- project: demo
+- type: decision
+- topic: adr-queue
+
+Contenido que querés promover.
+```
+
+```bash
+navx memory promote                 # dry run
+navx memory promote --apply --yes   # escribe en Engram
+```
+
+Reglas:
+
+- `--apply` exige `--yes`.
+- Si `engram` falla, el journal queda intacto.
+- Un hook no puede ejecutar `memory promote`: el comando se niega si detecta
+  `NAVORI_HOOK_IMPL` o `NAVORI_HOOK_ENGINE`.
+
+Matriz de permisos y límites: [memoria gobernada](./memory-governance.md).
+
+---
+
+## 9. Configuración de referencia
+
+```json
+{
+  "name": "mi-repo",
+  "engines": ["claude", "opencode"],
+  "preset": "vite-react-ts",
+  "language": "es",
+  "branchBase": "main",
+  "qualityGate": {
+    "fast": "bun run check:fast",
+    "full": "bun run check"
+  },
+  "plugins": {
+    "tgrep": { "enabled": true },
+    "engram": { "enabled": true }
+  },
+  "project": {
+    "criticalPaths": ["src/core/"],
+    "localSkills": ["mi-skill"]
+  },
+  "skillGroups": {
+    "backend": {
+      "source": "github:acme/agent-skills",
+      "ref": "v1.2.0",
+      "skills": ["api-design"]
+    }
+  }
+}
+```
+
+Campos frecuentes:
+
+| Campo | Para qué |
+|---|---|
+| `engines` | Qué engines renderizar. |
+| `preset` | Capa de stack; `custom` para ninguno. |
+| `language` | Idioma de los assets gestionados (`es`/`en`). |
+| `plugins` | Plugins habilitados/deshabilitados. |
+| `skillGroups` | Fuentes externas de skills. |
+| `project.localSkills` | Skills locales del repo. |
+| `project.criticalPaths` | Rutas que elevan el nivel de planificación. |
+| `qualityGate` | Comandos `fast` y `full` del gate. |
+| `harness` | Interruptores de doctrina (`planTiers`, `masterPlan`, etc.). |
+| `blocks` | Bloques que querés excluir. |
+
+---
+
+## 10. Problemas comunes
+
+| Síntoma | Qué revisar |
+|---|---|
+| `navx: command not found` | `npm i -g @navori-x/cli`; en Windows probá `npm.cmd`. |
+| `no binary for this platform` | Normal en Windows: usa el TS congelado; `navx --version` debe funcionar igual. |
+| `doctor` reporta drift | `navx render --apply` y releer el reporte. |
+| Conflicto en un bloque gestionado | `navx sync` y aceptar/rechazar; no editar los markers a mano. |
+| `bun install --frozen-lockfile` falla | El `bun.lock` no coincide con `package.json`; corré `bun install` y commiteá el lock. |
+| `skillGroups` no aparece | `navx add group:<id>`; el destino es `.agents/skills`. |
+| `engram` falla al promover | Revisá el binario/CLI de Engram y el journal; el comando no lo borra si falla. |
+
+---
+
+## 11. Chuleta
+
+```bash
+# instalar
+npm i -g @navori-x/cli
+
+# empezar
+navx init --recommended
+navx configure engines
+navx render --apply
+navx doctor
+
+# día a día
+navx status
+navx render
+navx sync
+navx update
+
+# plugins y grupos
+navx add tgrep
+navx add group:backend --engine opencode
+navx add npx-skills
+
+# memoria
+navx memory promote
+navx memory promote --apply --yes
+
+# planificación y entrega
+navx plan classify
+navx plan gate
+navx gate full
+navx receipt sign
+```
+
+→ Referencia completa de comandos: [`packages/cli/README.md`](../packages/cli/README.md).
