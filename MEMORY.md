@@ -46,6 +46,9 @@
   - Specs e2e: al fijar `HOME` de usar y tirar también fijan `USERPROFILE`, porque
     `os.homedir()` lee `USERPROFILE` en Windows; sin eso la CLI escribía
     `~/.navori/registry.json` en el home vigilado y saltaba la guardia de aislamiento.
+  - `vitest.globalSetup.ts`: el `ProvidedContext` de `navoriTempRunRoot` vive en
+    `vitest.context.ts`, importado por setup y globalSetup, para que el IDE no lo tipee como
+    `never` al abrir el archivo fuera del `tsconfig`.
 
 ## Baseline (T0.3, 2026-12-05)
 
@@ -94,6 +97,21 @@ Validado sobre `feat/navx` en `d2054617`.
   fallaban por scripts de shell/symlinks; la lógica de empaquetado se validó con el ensamblado
   local.
 
+### Validación final (2026-12-06, `eaeb094e`, clone WSL-native)
+
+- `cargo fmt --check` y `cargo clippy --workspace --all-targets --locked -- -D warnings`: OK.
+- `cargo test --workspace --locked`: **0 fallos**.
+- `bun run typecheck`, `bun run check:scoped` y `bun run test:assets`: OK
+  (`4337 + 12 passed`, 0 failed).
+- `test:assets` necesitó `bun run ensure-dist` tras el merge: un `dist/` viejo hacía fallar
+  `render_claude::native_wiring_matches_the_engine_after_targeted_edits`.
+- Flake corregido: `plan-gate` comparaba `mtime >= timestamp` y algunos hosts agrupan escrituras
+  en el mismo milisegundo; el test ahora fija un mtime explícitamente posterior (`eaeb094e`).
+- El error del IDE en `vitest.globalSetup.ts` era real al tipar el archivo aislado: el
+  `ProvidedContext` se movió a `vitest.context.ts`, importado por setup y globalSetup.
+- En Windows siguen sin ser ejecutables los tests de empaquetado que usan scripts de shell o
+  symlinks; la verificación equivalente se hizo en WSL.
+
 ## Arquitectura 0.13 (mapa real)
 
 | Responsabilidad | Ruta |
@@ -130,8 +148,8 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Fases 0–4 completas. Queda el rebase contra `upstream/main` y la verificación final del gate
-completo en el clone WSL-native.
+Fases 0–4 completas y gate completo verde en el clone WSL-native. Queda el rebase contra
+`upstream/main` cuando el usuario lo autorice (operación destructiva).
 
 ## OpenCode (Fase 1)
 
