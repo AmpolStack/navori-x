@@ -10,9 +10,13 @@
 2. **Before writing, identify the layer where your change will have the greatest effect** — see [`docs/EXTENDING.md`](./docs/EXTENDING.md). There are five destinations, ordered from least to most expensive; the least expensive is often the most effective. If a skill already covers the topic, adding to it (its user section or `injectInto`) gets the guidance there sooner and uses an authority already in place. That guide also gives four questions that make a proposal stronger; answer them and your PR will be much easier to review.
 3. Ask yourself: Is this the simplest solution? Will it be readable in six months? Does it follow the existing pattern? Simplicity over cleverness.
 
+## Prerequisites
+
+A fresh clone needs Node 26 (`.nvmrc`), Bun 1.4.4 (`packageManager`) and Rust 1.99.1 (`rust-toolchain.toml`). On Windows the Rust workspace runs under WSL2 because `crates/navori-core` uses `std::os::unix`. Per-OS install commands are in [`docs/setup.md`](./docs/setup.md), and `bun run check:env` reports what the current machine is missing.
+
 ## Install dependencies
 
-Run `bun install` from the repository root. The root `package.json` declares `"trustedDependencies": ["esbuild", "sharp"]`; without this, Bun ignores their postinstall scripts (previously, pnpm reported an error instead of a warning). Both dependencies need those scripts: esbuild downloads the native binary that Vitest depends on, and sharp compiles against libvips for the Astro site. They are listed explicitly and committed so a fresh clone can install without anyone having to approve anything manually.
+Run `bun install` (or `bun run setup`, which installs and then checks the toolchain) from the repository root. The root `package.json` declares `"trustedDependencies": ["esbuild", "sharp"]`; without this, Bun ignores their postinstall scripts (previously, pnpm reported an error instead of a warning). Both dependencies need those scripts: esbuild downloads the native binary that Vitest depends on, and sharp compiles against libvips for the Astro site. They are listed explicitly and committed so a fresh clone can install without anyone having to approve anything manually.
 
 ## Quality gate (required before closing changes to `packages/cli`)
 

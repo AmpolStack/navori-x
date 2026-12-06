@@ -26,10 +26,19 @@ código; no la metas en un PR suelto.
 3. Pregúntate: ¿es lo más simple? ¿legible en 6 meses? ¿mantiene el patrón existente?
    Simplicidad > cleverness.
 
+## Requisitos previos
+
+Un clon fresco necesita Node 26 (`.nvmrc`), Bun 1.4.4 (`packageManager`) y Rust 1.99.1
+(`rust-toolchain.toml`). En Windows el workspace Rust corre bajo WSL2 porque `crates/navori-core`
+usa `std::os::unix`. Los comandos de instalación por sistema están en
+[`docs/setup.md`](./docs/setup.md) (en inglés), y `bun run check:env` informa qué le falta a la
+máquina actual.
+
 ## Instalar dependencias
 
-`bun install` desde la raíz. El `package.json` raíz declara
-`"trustedDependencies": ["esbuild", "sharp"]` — sin eso bun ignora sus scripts de postinstall (y
+`bun install` (o `bun run setup`, que instala y luego verifica la toolchain) desde la raíz.
+El `package.json` raíz declara `"trustedDependencies": ["esbuild", "sharp"]` — sin eso bun ignora
+sus scripts de postinstall (y
 ahí es donde antes, con pnpm, saltaba un error en vez de un warning). Ambos necesitan el suyo:
 esbuild descarga su binario nativo (del que depende vitest) y sharp compila contra libvips
 para el sitio Astro. Se listan explícitamente y se comitean para que un clon fresco instale sin que

@@ -171,10 +171,11 @@ navori-harness/
 
 ## Development
 
-Local development and CI use Node 26.13.0 (pinned in `.nvmrc`) and bun 1.4.4; the published CLI keeps its declared minimum of Node >= 22.12, which CI smoke-tests against the built binary.
+Local development and CI use Node 26.13.0 (pinned in `.nvmrc`) and bun 1.4.4; the published CLI keeps its declared minimum of Node >= 22.12, which CI smoke-tests against the built binary. Fresh machine? [`docs/setup.md`](./docs/setup.md) lists the install commands for Node, Bun, Rust and WSL, and `bun run check:env` verifies the result.
 
 ```bash
 bun install
+bun run check:env             # Node, Bun, Rust and LF checkout
 bun run build                 # build de todos los paquetes
 
 bun check                     # quality gate completo (lo que corre el job checks de CI)

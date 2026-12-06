@@ -4,7 +4,7 @@
 
 - **Proyecto:** `navori-x`
 - **Binario:** `navx`
-- **Paquete:** `@navori-x/cli`
+- **Paquete:** `@navori-x/cli` (renombrado pendiente de T0.7; hoy el paquete se llama `navori`)
 - **Base:** [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) tag `v0.13.0` (commit `90fe7994`)
 
 `navx` convive con `navori`: no reemplaza bins, no publica con el nombre oficial y no comparte estado de runtime.
@@ -40,6 +40,6 @@ Todo lo demás se hereda de upstream. La lógica de managed blocks, markers, bac
 ## Reglas de contribución
 
 - Conventional Commits (`conventional-es`), un commit por tarea.
-- Código y comentarios en inglés; documentación y chat en español.
+- Código, comentarios y documentación del repo en inglés; chat y `MEMORY.md` en español.
 - Sin rastro de IA en commits ni PRs.
 - Cada cambio de engine incluye: plan, dispatch, drift/doctor, golden y exclusión explícita del oráculo.
