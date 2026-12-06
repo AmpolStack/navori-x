@@ -175,6 +175,7 @@ navori-harness/
 
 ```bash
 bun install
+bun run check:env             # Node, Bun, Rust and LF checkout
 bun run build                 # build de todos los paquetes
 
 bun check                     # quality gate completo (lo que corre el job checks de CI)
