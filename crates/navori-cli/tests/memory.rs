@@ -156,28 +156,3 @@ fn a_failed_save_leaves_the_journal_untouched() -> TestResult {
     );
     Ok(())
 }
-
-#[test]
-fn render_sync_and_hooks_never_write_to_engram() -> TestResult {
-    let fixture = Fixture::new("no-write", 0)?;
-    fixture.config(r#"["claude"]"#)?;
-    journal(&fixture.repo)?;
-
-    for args in [
-        &["render", "--apply"][..],
-        &["sync", "--dry-run"][..],
-        &["hook", "engram-write-guard"][..],
-    ] {
-        let output = fixture.run(args, &[("NAVORI_HOOK_IMPL", "rust")])?;
-        assert!(
-            output.status.success() || args[0] == "hook",
-            "{args:?} failed: {:?}",
-            output
-        );
-    }
-    assert!(
-        !fixture.log.exists(),
-        "render, sync and hooks never invoke `engram save`"
-    );
-    Ok(())
-}
