@@ -45,6 +45,8 @@ pub struct OpenCodePlan {
     pub skipped: Vec<SkippedFile>,
     /// `(relPath, overwrittenKeys)` of markerless destinations adopted by name.
     pub collisions: Vec<(String, Vec<String>)>,
+    /// Warnings shown in the render report (collision notes after a commit, T1.5).
+    pub warnings: Vec<String>,
 }
 
 /// `.opencode/agents/<id>.md`.

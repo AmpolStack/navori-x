@@ -42,8 +42,10 @@ use crate::render::ignore_files::{
 };
 use crate::render::native_hooks::embedded_native_hooks;
 use crate::render::nested_gitignore::{NESTED_GITIGNORE_DIRS, plan_nested_gitignore};
+use crate::render::opencode::{OpenCodePlan, plan_opencode_engine};
 use crate::render::pi_engine::{PiEngineInput, PiEnginePlan, pi_observed, pi_seal, plan_pi_engine};
 use crate::render::plugins::load_enabled_plugins;
+use crate::render::presets::{LoadedPreset, load_preset};
 use crate::render::prose::{
     AGENTS_MD, ProseOptions, ProsePlan, plan_agents_md_engine, plan_prose_file, prose_spec,
 };
@@ -160,6 +162,8 @@ pub struct ExtraEngine {
     pub codex: Option<CodexEnginePlan>,
     /// The Pi engine's plan, with the `AGENTS.md` it writes when it is the only owner.
     pub pi: Option<PiEnginePlan>,
+    /// The OpenCode engine's plan.
+    pub opencode: Option<OpenCodePlan>,
     /// The snapshot its write took, when it overwrote an existing file.
     pub backup_path: Option<String>,
 }
@@ -196,6 +200,13 @@ impl ExtraEngine {
                 )
                 .collect();
         }
+        if let Some(opencode) = &self.opencode {
+            return opencode
+                .pending
+                .iter()
+                .map(|w| (w.rel_path.as_str(), w.status.as_str()))
+                .collect();
+        }
         self.plan
             .write
             .iter()
@@ -216,6 +227,9 @@ impl ExtraEngine {
                 .chain(pi.context.iter().flat_map(|c| c.skipped.iter()))
                 .collect();
         }
+        if let Some(opencode) = &self.opencode {
+            return opencode.skipped.iter().collect();
+        }
         self.plan.skipped.iter().collect()
     }
 
@@ -225,9 +239,13 @@ impl ExtraEngine {
         if let Some(codex) = &self.codex {
             return &codex.warnings;
         }
-        self.pi
-            .as_ref()
-            .map_or(&self.plan.warnings, |pi| &pi.warnings)
+        if let Some(pi) = &self.pi {
+            return &pi.warnings;
+        }
+        if let Some(opencode) = &self.opencode {
+            return &opencode.warnings;
+        }
+        &self.plan.warnings
     }
 }
 
@@ -355,6 +373,24 @@ fn engines(config: &JsValue) -> Vec<String> {
             })
             .collect(),
         _ => vec!["claude".to_owned()],
+    }
+}
+
+/// `loadPreset(config.preset, repo_root)`: `custom` and an absent preset are no preset.
+fn load_engine_preset(
+    config: &JsValue,
+    repo_root: &Path,
+) -> Result<Option<LoadedPreset>, RenderError> {
+    let text = match config {
+        JsValue::Object(root) => match root.get("preset") {
+            Some(JsValue::String(text)) => text.to_rust(),
+            _ => None,
+        },
+        _ => None,
+    };
+    match text.as_deref() {
+        None | Some("" | "custom") => Ok(None),
+        Some(id) => load_preset(id, repo_root).map_err(|_| RenderError::Delegate),
     }
 }
 
@@ -544,6 +580,34 @@ fn commit_pi(
     Ok((backup_path, real_writes))
 }
 
+/// `prepareOpenCodeEngine(...).commit()`: one `commitWrites` over the planned files.
+///
+/// # Errors
+/// [`RenderError::Commit`] where the TS throws.
+fn commit_opencode(
+    apply: &mut Apply<'_>,
+    repo_root: &Path,
+    opencode: &mut OpenCodePlan,
+    lang: Lang,
+) -> Result<(Option<String>, usize), RenderError> {
+    let input = CommitInput {
+        cwd: repo_root,
+        backup_exclude: &[],
+        dry_run: false,
+        write_last: None,
+        engine_label: Some("OpenCode"),
+        removals_best_effort: false,
+        lang,
+        now: apply.now,
+    };
+    let committed = commit_writes(apply.fs, apply.backups, &mut opencode.pending, &[], &input)
+        .map_err(RenderError::Commit)?;
+    Ok((
+        committed.backup_path.map(|p| p.display().to_string()),
+        committed.real_writes,
+    ))
+}
+
 /// `appendCodexTrustHint`'s test: the project or a registered hook still lacks Codex's trust.
 ///
 /// # Errors
@@ -703,7 +767,7 @@ pub fn plan_target(
     let has_pi = engines.iter().any(|e| e == "pi");
     for engine in engines
         .iter()
-        .filter(|e| !matches!(e.as_str(), "claude" | "codex" | "pi"))
+        .filter(|e| !matches!(e.as_str(), "claude" | "codex" | "pi" | "opencode"))
     {
         // An engine without an adapter stays the TS's.
         prose_spec(engine).ok_or(RenderError::Delegate)?;
@@ -790,6 +854,7 @@ pub fn plan_target(
             plan: ProsePlan::default(),
             codex: None,
             pi: None,
+            opencode: None,
             backup_path: None,
         };
         let owned_paths = || -> Result<String, RenderError> {
@@ -815,6 +880,12 @@ pub fn plan_target(
                 .collect();
             codex.warnings.extend(collisions);
             entry.codex = Some(codex);
+        } else if engine == "opencode" {
+            let preset = load_engine_preset(&config.data, repo_root)?;
+            entry.opencode = Some(
+                plan_opencode_engine(view, &config.data, preset.as_ref(), floor.as_deref(), lang)
+                    .map_err(|_| RenderError::Delegate)?,
+            );
         } else if engine == "agents-md" && has_codex {
             entry.plan.warnings = vec![i18n::agents_md_redundant_with_codex(lang).to_owned()];
         } else if engine == AGENTS_MD.engine {
@@ -855,9 +926,14 @@ pub fn commit_target(
         None => (None, 0),
     };
     for engine in &mut target.extra_engines {
-        let (backup, writes) = match (engine.codex.as_mut(), engine.pi.as_mut()) {
-            (Some(codex), _) => commit_codex(apply, repo_root, codex, lang)?,
-            (_, Some(pi)) => commit_pi(apply, repo_root, pi, lang)?,
+        let (backup, writes) = match (
+            engine.codex.as_mut(),
+            engine.pi.as_mut(),
+            engine.opencode.as_mut(),
+        ) {
+            (Some(codex), _, _) => commit_codex(apply, repo_root, codex, lang)?,
+            (_, Some(pi), _) => commit_pi(apply, repo_root, pi, lang)?,
+            (_, _, Some(opencode)) => commit_opencode(apply, repo_root, opencode, lang)?,
             _ => commit_prose(apply, repo_root, &engine.plan, lang)?,
         };
         engine.backup_path = backup;
@@ -1416,4 +1492,71 @@ pub fn render_json(cwd: &str, plan: &RenderPlan) -> JsValue {
         ("summary", summary),
         ("pending", JsValue::Bool(plan.has_pending_writes())),
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::path::Path;
+
+    use super::{RenderOptions, human_report, plan_render};
+    use crate::config::read;
+    use crate::render::collect::RepoView;
+    use crate::render::report::Clack;
+
+    #[derive(Default)]
+    struct MapView(BTreeMap<String, String>);
+
+    impl RepoView for MapView {
+        fn read(&self, rel: &str) -> Option<String> {
+            self.0.get(rel).cloned()
+        }
+
+        fn read_regular(&self, rel: &str) -> Option<String> {
+            self.0.get(rel).cloned()
+        }
+
+        fn exists(&self, rel: &str) -> bool {
+            self.0.contains_key(rel)
+        }
+
+        fn lexists(&self, rel: &str) -> bool {
+            self.0.contains_key(rel)
+        }
+
+        fn list_dir(&self, _rel: &str) -> Option<Vec<String>> {
+            None
+        }
+
+        fn symlink(&self, _rel: &str) -> Option<bool> {
+            Some(false)
+        }
+    }
+
+    #[test]
+    fn opencode_engine_is_listed_in_the_render_report() -> Result<(), String> {
+        let config =
+            read(br#"{"name":"demo","preset":"custom","engines":["opencode"],"language":"en"}"#)
+                .map_err(|error| format!("{error:?}"))?;
+        let view = MapView::default();
+        let plan = plan_render(&view, &config, Path::new("."), &RenderOptions::default())
+            .map_err(|error| format!("{error:?}"))?;
+
+        let engine = plan
+            .extra_engines
+            .iter()
+            .find(|engine| engine.engine == "opencode")
+            .ok_or_else(|| "missing opencode engine".to_owned())?;
+        assert!(
+            engine
+                .written()
+                .iter()
+                .any(|(path, _)| *path == ".opencode/agents/orchestrator.md")
+        );
+
+        let report = human_report(Clack { unicode: false }, ".", &plan);
+        assert!(report.contains("engine opencode"));
+        assert!(report.contains(".opencode/agents/orchestrator.md"));
+        Ok(())
+    }
 }
