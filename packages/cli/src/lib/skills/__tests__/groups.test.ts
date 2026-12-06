@@ -274,7 +274,7 @@ describe("materializeSkillGroup", () => {
       ".claude/agents/reviewer.md": "---\nname: reviewer\n---\n\nReview.\n",
       ".opencode/commands/plan.md": "---\ndescription: plan\n---\n\nPlan.\n",
       ".claude/hooks/guard.sh": "#!/bin/sh\n",
-      ".mcp.json": "{}\n",
+      ".mcp.json": '{"mcpServers":{"demo":{"command":"demo"}}}\n',
     };
     for (const [path, content] of Object.entries(files)) {
       mkdirSync(join(repo, path, ".."), { recursive: true });
@@ -286,8 +286,8 @@ describe("materializeSkillGroup", () => {
     expect(catalog.skills.map((asset) => asset.id)).toContain("api-design");
     expect(catalog.agents.map((asset) => asset.id)).toContain("reviewer");
     expect(catalog.commands.map((asset) => asset.id)).toContain("plan");
-    expect(catalog.hooks).toContain(".claude/hooks");
-    expect(catalog.mcp).toContain(".mcp.json");
+    expect(catalog.hooks.map((hook) => hook.id)).toContain("guard");
+    expect(catalog.mcp.map((server) => server.id)).toContain("demo");
     expect(catalog.ref).toBe(git(repo, ["rev-parse", "HEAD"]));
   });
 
@@ -334,6 +334,40 @@ describe("materializeSkillGroup", () => {
     expect(existsSync(join(cwd, ".claude/commands/plan.md"))).toBe(true);
     expect(existsSync(join(cwd, ".grok/commands/plan.md"))).toBe(false);
     expect(result.warnings.some((warning) => warning.includes('command "plan"'))).toBe(true);
+  });
+
+  it("imports hooks and MCP with opt-in and merges the target config", () => {
+    const repo = scratch("hook-mcp-repo");
+    git(repo, ["init", "-q"]);
+    mkdirSync(join(repo, ".claude/hooks"), { recursive: true });
+    writeFileSync(join(repo, ".claude/hooks/guard.sh"), "#!/bin/sh\necho guard\n");
+    writeFileSync(
+      join(repo, ".mcp.json"),
+      '{"mcpServers":{"demo":{"command":"demo","args":["serve"]}}}\n',
+    );
+    commit(repo, "hook mcp");
+    const cwd = scratch("hook-mcp-cwd");
+    const config = NavoriConfigSchema.parse({
+      name: "demo",
+      preset: "custom",
+      engines: ["claude"],
+    });
+
+    const result = materializeSkillGroup(
+      cwd,
+      "extra",
+      {
+        source: localSourceUrl(repo),
+        hooks: ["guard"],
+        mcp: ["demo"],
+        targets: ["claude"],
+      },
+      config,
+    );
+
+    expect(existsSync(join(cwd, ".claude/hooks/guard.sh"))).toBe(true);
+    expect(readFileSync(join(cwd, ".mcp.json"), "utf8")).toContain('"demo"');
+    expect(result.written).toEqual([".claude/hooks/guard.sh", ".mcp.json"]);
   });
 
   it("surfaces a Git failure as a git error", () => {

@@ -610,6 +610,10 @@ const SkillGroupSchema = z
     agents: z.array(z.string().trim().min(1)).default([]),
     /** Command ids to materialize from `source`. */
     commands: z.array(z.string().trim().min(1)).default([]),
+    /** Hook script ids to materialize from `source`; imported only with explicit opt-in. */
+    hooks: z.array(z.string().trim().min(1)).default([]),
+    /** MCP server ids to materialize from `source`; imported only with explicit opt-in. */
+    mcp: z.array(z.string().trim().min(1)).default([]),
     /**
      * Engine roots for the materialized assets (`claude`, `opencode`, `grok`...). Omitted keeps
      * the legacy shared `.agents` roots; the values are validated by the importer.
@@ -618,9 +622,16 @@ const SkillGroupSchema = z
   })
   // `ref` and future selectors are resolved in T2.3; preserve them instead of stripping.
   .passthrough()
-  .refine((group) => group.skills.length + group.agents.length + group.commands.length > 0, {
-    message: "a skill group needs at least one skill, agent or command",
-  });
+  .refine(
+    (group) =>
+      group.skills.length +
+        group.agents.length +
+        group.commands.length +
+        group.hooks.length +
+        group.mcp.length >
+      0,
+    { message: "a skill group needs at least one skill, agent, command, hook or MCP server" },
+  );
 
 const SkillGroupsSchema = z.record(
   z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "skill group id must be kebab-case"),

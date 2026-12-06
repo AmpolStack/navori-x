@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -28,6 +29,10 @@ export interface SkillGroupSpec {
   skills?: string[];
   agents?: string[];
   commands?: string[];
+  /** Hook script ids; only imported with explicit opt-in. */
+  hooks?: string[];
+  /** MCP server ids; only imported with explicit opt-in. */
+  mcp?: string[];
   /** Engine roots to materialize into; absent keeps the shared `.agents` roots. */
   targets?: string[];
   ref?: string;
@@ -93,14 +98,31 @@ const AGENT_SOURCE_ROOTS = [
 /** Provider roots scanned for commands. */
 const COMMAND_SOURCE_ROOTS = [".claude/commands", ".opencode/commands"] as const;
 
-/** Hook and MCP files only reported by the scanner, never imported yet. */
-const HOOK_SOURCE_ROOTS = [".claude/hooks", ".codex/hooks", ".pi/navori/hooks"] as const;
-const MCP_SOURCE_PATHS = [
-  ".mcp.json",
-  ".agents/mcp_config.json",
-  "opencode.json",
-  ".codex/config.toml",
-] as const;
+/** Hook roots and the engine that owns each one. */
+const HOOK_SOURCE_ROOTS: ReadonlyArray<{ root: string; engine: "claude" | "codex" | "pi" }> = [
+  { root: ".claude/hooks", engine: "claude" },
+  { root: ".codex/hooks", engine: "codex" },
+  { root: ".pi/navori/hooks", engine: "pi" },
+];
+
+/** MCP files and the engine that owns each one. */
+const MCP_SOURCE_PATHS: ReadonlyArray<{ path: string; engine: "claude" | "antigravity" }> = [
+  { path: ".mcp.json", engine: "claude" },
+  { path: ".agents/mcp_config.json", engine: "antigravity" },
+];
+
+/** Destination roots for hooks, per engine. */
+const HOOK_TARGET_ROOTS: Readonly<Record<string, string>> = {
+  claude: ".claude/hooks",
+  codex: ".codex/hooks",
+  pi: ".pi/navori/hooks",
+};
+
+/** Destination JSON files for MCP servers, per engine. */
+const MCP_TARGET_PATHS: Readonly<Record<string, string>> = {
+  claude: ".mcp.json",
+  antigravity: ".agents/mcp_config.json",
+};
 
 /** One catalogued source asset. */
 export interface SourceAsset {
@@ -112,20 +134,40 @@ export interface SourceAsset {
   root: string;
 }
 
+/** One hook script discovered in a provider root. */
+export interface SourceHook {
+  /** Script id (file name without `.sh`). */
+  id: string;
+  /** Path inside the cloned source. */
+  path: string;
+  /** Provider that owns the hook. */
+  engine: "claude" | "codex" | "pi";
+}
+
+/** One MCP server discovered in a provider JSON config. */
+export interface SourceMcpServer {
+  /** Server id under `mcpServers`. */
+  id: string;
+  /** Source config file. */
+  path: string;
+  /** Provider that owns the MCP file. */
+  engine: "claude" | "antigravity";
+}
+
 /** Everything `navx add source` can discover in a repository. */
 export interface SourceCatalog {
   /** Pinned commit the catalog was read at. */
   ref: string;
   /** Skills selectable for import. */
   skills: SourceAsset[];
-  /** Agents detected; import lands in T5.3. */
+  /** Agents selectable for import. */
   agents: SourceAsset[];
-  /** Commands detected; import lands in T5.4. */
+  /** Commands selectable for import. */
   commands: SourceAsset[];
-  /** Hook directories detected; never imported automatically. */
-  hooks: string[];
-  /** MCP files detected; never imported automatically. */
-  mcp: string[];
+  /** Hook scripts detected; imported only with `--hooks`. */
+  hooks: SourceHook[];
+  /** MCP servers detected; imported only with `--mcp`. */
+  mcp: SourceMcpServer[];
 }
 
 /** What a materialization wrote and what it refused to overwrite. */
@@ -318,6 +360,35 @@ function commandForTarget(raw: string, target: string): string | null {
   return target === "claude" || target === "opencode" ? raw : null;
 }
 
+/** Locate one hook script and the provider that owns it. */
+function locateHook(root: string, id: string): SourceHook | null {
+  for (const { root: dir, engine } of HOOK_SOURCE_ROOTS) {
+    const path = join(root, dir, `${id}.sh`);
+    if (existsSync(path) && lstatSync(path).isFile()) {
+      return { id, path: `${dir}/${id}.sh`, engine };
+    }
+  }
+  return null;
+}
+
+/** Locate one MCP server entry in the source JSON files. */
+function locateMcp(root: string, id: string): { entry: unknown; source: SourceMcpServer } | null {
+  for (const { path: rel, engine } of MCP_SOURCE_PATHS) {
+    const path = join(root, rel);
+    if (!existsSync(path)) continue;
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as {
+        mcpServers?: Record<string, unknown>;
+      };
+      const entry = parsed.mcpServers?.[id];
+      if (entry !== undefined) return { entry, source: { id, path: rel, engine } };
+    } catch {
+      // Malformed source config: treat as not found.
+    }
+  }
+  return null;
+}
+
 /** Destination root for a target engine; legacy `.agents/skills` without an explicit target. */
 function skillRoot(target: string | undefined): string {
   if (target === undefined) return LEGACY_SKILL_ROOT;
@@ -402,9 +473,46 @@ function scanMarkdownRoot(
   return dedupeAssets(assets);
 }
 
+function scanHooks(root: string): SourceHook[] {
+  const hooks: SourceHook[] = [];
+  for (const { root: dir, engine } of HOOK_SOURCE_ROOTS) {
+    const path = join(root, dir);
+    if (!existsSync(path)) continue;
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".sh")) {
+        hooks.push({
+          id: entry.name.slice(0, -3),
+          path: `${dir}/${entry.name}`,
+          engine,
+        });
+      }
+    }
+  }
+  return hooks;
+}
+
+function scanMcp(root: string): SourceMcpServer[] {
+  const servers: SourceMcpServer[] = [];
+  for (const { path: rel, engine } of MCP_SOURCE_PATHS) {
+    const path = join(root, rel);
+    if (!existsSync(path)) continue;
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as {
+        mcpServers?: Record<string, unknown>;
+      };
+      for (const id of Object.keys(parsed.mcpServers ?? {})) {
+        servers.push({ id, path: rel, engine });
+      }
+    } catch {
+      // A malformed source config is reported as no servers, not as a hard failure.
+    }
+  }
+  return servers;
+}
+
 /**
  * Clone `link` (at `ref` or `HEAD`) and catalogue everything `add source` can show. The clone is
- * removed before returning; hooks and MCP are listed but never imported by this phase.
+ * removed before returning; hooks and MCP are listed even when they need explicit opt-in to import.
  */
 export function scanSkillSource(link: string, ref?: string): SourceCatalog {
   const url = skillGroupSourceUrl(link);
@@ -421,8 +529,8 @@ export function scanSkillSource(link: string, ref?: string): SourceCatalog {
       skills: scanSkills(root),
       agents: scanMarkdownRoot(root, AGENT_SOURCE_ROOTS, "agent.md"),
       commands: scanMarkdownRoot(root, COMMAND_SOURCE_ROOTS),
-      hooks: HOOK_SOURCE_ROOTS.filter((dir) => existsSync(join(root, dir))),
-      mcp: MCP_SOURCE_PATHS.filter((path) => existsSync(join(root, path))),
+      hooks: scanHooks(root),
+      mcp: scanMcp(root),
     };
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -473,7 +581,9 @@ export function materializeSkillGroup(
   const skills = group.skills ?? [];
   const agents = group.agents ?? [];
   const commands = group.commands ?? [];
-  if (skills.length + agents.length + commands.length === 0) {
+  const hooks = group.hooks ?? [];
+  const mcp = group.mcp ?? [];
+  if (skills.length + agents.length + commands.length + hooks.length + mcp.length === 0) {
     throw new SkillGroupError("invalid-group", `skill group "${groupId}" lists no assets`);
   }
   const validateIds = (kind: string, ids: readonly string[]): void => {
@@ -491,6 +601,8 @@ export function materializeSkillGroup(
   validateIds("skill", skills);
   validateIds("agent", agents);
   validateIds("command", commands);
+  validateIds("hook", hooks);
+  validateIds("mcp", mcp);
 
   const requested = targets ?? group.targets;
   for (const target of requested ?? []) {
@@ -517,6 +629,7 @@ export function materializeSkillGroup(
     managedId: string,
     target: string | undefined,
     transform?: (text: string) => string | null,
+    style: "html" | "shell" = "html",
   ): void => {
     mkdirSync(dirname(destination), { recursive: true });
     const existing = existsSync(destination) ? readFileSync(destination, "utf8") : null;
@@ -526,7 +639,7 @@ export function materializeSkillGroup(
       managedId,
       meta: { source: "@navori/plugin-npx-skills", version: readCliVersion() },
       config,
-      commentStyle: "html",
+      commentStyle: style,
       engine: target ?? engine,
       ...(transform === undefined
         ? {}
@@ -619,6 +732,77 @@ export function materializeSkillGroup(
         writeManaged(destination, asset, `group-${groupId}-command-${id}`, target, (text) =>
           commandForTarget(text, target),
         );
+      }
+    }
+
+    for (const id of hooks) {
+      const hook = locateHook(root, id);
+      if (!hook) {
+        throw new SkillGroupError(
+          "missing-skill",
+          `hook "${id}" was not found in ${group.source} at ${ref}`,
+        );
+      }
+      for (const target of targetList) {
+        if (target !== hook.engine || target === undefined || !(target in HOOK_TARGET_ROOTS)) {
+          warnings.push(
+            `hook "${id}" skipped for ${target ?? "no target"}: only the ${hook.engine} root is portable`,
+          );
+          continue;
+        }
+        const destination = join(resolve(cwd, HOOK_TARGET_ROOTS[target]!), `${id}.sh`);
+        writeManaged(
+          destination,
+          join(root, hook.path),
+          `group-${groupId}-hook-${id}`,
+          target,
+          undefined,
+          "shell",
+        );
+        if (existsSync(destination)) chmodSync(destination, 0o755);
+      }
+    }
+
+    for (const id of mcp) {
+      const found = locateMcp(root, id);
+      if (!found) {
+        throw new SkillGroupError(
+          "missing-skill",
+          `MCP server "${id}" was not found in ${group.source} at ${ref}`,
+        );
+      }
+      for (const target of targetList) {
+        const targetPath = target === undefined ? undefined : MCP_TARGET_PATHS[target];
+        if (targetPath === undefined) {
+          warnings.push(`MCP server "${id}" skipped for ${target ?? "no target"}: no MCP file`);
+          continue;
+        }
+        const destination = resolve(cwd, targetPath);
+        mkdirSync(dirname(destination), { recursive: true });
+        let document: Record<string, unknown> = {};
+        if (existsSync(destination)) {
+          try {
+            const parsed = JSON.parse(readFileSync(destination, "utf8")) as unknown;
+            if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+              warnings.push(`MCP server "${id}" skipped: ${targetPath} is not a JSON object`);
+              continue;
+            }
+            document = parsed as Record<string, unknown>;
+          } catch {
+            warnings.push(`MCP server "${id}" skipped: ${targetPath} is not valid JSON`);
+            continue;
+          }
+        }
+        const servers =
+          document.mcpServers !== null &&
+          typeof document.mcpServers === "object" &&
+          !Array.isArray(document.mcpServers)
+            ? (document.mcpServers as Record<string, unknown>)
+            : {};
+        servers[id] = found.entry;
+        document.mcpServers = servers;
+        writeFileAtomic(destination, `${JSON.stringify(document, null, 2)}\n`);
+        written.push(relative(cwd, destination).split("\\").join("/"));
       }
     }
 

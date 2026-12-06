@@ -130,23 +130,31 @@ describe("add group:<id>", () => {
       join(repo, ".opencode/commands/plan.md"),
       "---\ndescription: Plan work\n---\n\nPlan body.\n",
     );
+    mkdirSync(join(repo, ".claude/hooks"), { recursive: true });
+    writeFileSync(join(repo, ".claude/hooks/guard.sh"), "#!/bin/sh\necho guard\n");
+    writeFileSync(
+      join(repo, ".mcp.json"),
+      '{"mcpServers":{"demo":{"command":"demo","args":["serve"]}}}\n',
+    );
     const sha = commit(repo);
 
     const cwd = scratch("source-cwd");
     writeConfig(join(cwd, "navori.config.json"), {
       name: "demo",
       preset: "custom",
-      engines: ["opencode"],
+      engines: ["claude", "opencode"],
     });
 
     await runCommand(addCommand, {
-      rawArgs: ["source", localSourceUrl(repo), "--yes", "--cwd", cwd],
+      rawArgs: ["source", localSourceUrl(repo), "--yes", "--hooks", "--mcp", "--cwd", cwd],
     });
 
     const groupId = sourceSlug(localSourceUrl(repo));
     expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
     expect(existsSync(join(cwd, ".opencode/agents/reviewer.md"))).toBe(true);
     expect(existsSync(join(cwd, ".opencode/commands/plan.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".claude/hooks/guard.sh"))).toBe(true);
+    expect(readFileSync(join(cwd, ".mcp.json"), "utf8")).toContain('"demo"');
     expect(readFileSync(join(cwd, ".opencode/agents/reviewer.md"), "utf8")).toContain(
       "mode: subagent",
     );
@@ -157,7 +165,9 @@ describe("add group:<id>", () => {
       skills: ["api-design"],
       agents: ["reviewer"],
       commands: ["plan"],
-      targets: ["opencode"],
+      hooks: ["guard"],
+      mcp: ["demo"],
+      targets: ["claude", "opencode"],
     });
   });
 });

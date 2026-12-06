@@ -1394,6 +1394,8 @@ interface AddCmdStrings {
   sourceSelectSkills: string;
   sourceSelectAgents: string;
   sourceSelectCommands: string;
+  sourceSelectHooks: string;
+  sourceSelectMcp: string;
   sourceSelectTargets: string;
   sourceImported: (id: string, files: string) => string;
   sourceFailed: (message: string) => string;
@@ -2630,12 +2632,13 @@ const CMD_ES: CmdStrings = {
     sourceScanned: (ref, assets) => `Fuente leída en ${ref}: ${assets} asset(s) encontrados`,
     sourceCatalog: (skills, agents, commands, hooks, mcp) =>
       `Catálogo: ${skills} skill(s), ${agents} agente(s), ${commands} comando(s), ${hooks} hook(s), ${mcp} MCP`,
-    sourceNotImportedYet:
-      "Hooks y MCP se listan pero no se importan: quedan para T5.5 con opt-in explícito.",
+    sourceNotImportedYet: "Hooks y MCP requieren --hooks/--mcp; sin esa bandera solo se listan.",
     sourceNoAssets: (link) => `La fuente ${link} no tiene skills, agentes ni comandos importables.`,
     sourceSelectSkills: "Skills a importar",
     sourceSelectAgents: "Agentes a importar",
     sourceSelectCommands: "Comandos a importar",
+    sourceSelectHooks: "Hooks a importar (mismo engine)",
+    sourceSelectMcp: "Servidores MCP a importar",
     sourceSelectTargets: "Roots destino",
     sourceImported: (id, files) => `Fuente '${id}' registrada e importada: ${files} archivo(s)`,
     sourceFailed: (message) => `Falló la fuente externa: ${message}`,
@@ -4073,11 +4076,13 @@ const CMD_EN: CmdStrings = {
     sourceCatalog: (skills, agents, commands, hooks, mcp) =>
       `Catalog: ${skills} skill(s), ${agents} agent(s), ${commands} command(s), ${hooks} hook(s), ${mcp} MCP`,
     sourceNotImportedYet:
-      "Hooks and MCP are listed but not imported: they land in T5.5 with explicit opt-in.",
+      "Hooks and MCP require --hooks/--mcp; without those flags they are only listed.",
     sourceNoAssets: (link) => `Source ${link} has no importable skills, agents or commands.`,
     sourceSelectSkills: "Skills to import",
     sourceSelectAgents: "Agents to import",
     sourceSelectCommands: "Commands to import",
+    sourceSelectHooks: "Hooks to import (same engine)",
+    sourceSelectMcp: "MCP servers to import",
     sourceSelectTargets: "Destination roots",
     sourceImported: (id, files) => `Source '${id}' registered and imported: ${files} file(s)`,
     sourceFailed: (message) => `External source failed: ${message}`,

@@ -504,6 +504,15 @@ describe("NavoriConfigSchema — skillGroups", () => {
     });
     expect(agents.skillGroups?.reviewers?.agents).toEqual(["reviewer"]);
     expect(agents.skillGroups?.commands?.commands).toEqual(["plan"]);
+    const extras = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: {
+        hooks: { source: "github:acme/hooks", hooks: ["guard"] },
+        mcp: { source: "github:acme/mcp", mcp: ["demo"] },
+      },
+    });
+    expect(extras.skillGroups?.hooks?.hooks).toEqual(["guard"]);
+    expect(extras.skillGroups?.mcp?.mcp).toEqual(["demo"]);
     expect(
       NavoriConfigSchema.safeParse({
         ...MINIMAL,

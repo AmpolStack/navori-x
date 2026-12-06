@@ -942,6 +942,8 @@ mod schema {
             .defaulted("commands", empty_array(), |v| {
                 array_of(v, trimmed_non_empty)
             })?
+            .defaulted("hooks", empty_array(), |v| array_of(v, trimmed_non_empty))?
+            .defaulted("mcp", empty_array(), |v| array_of(v, trimmed_non_empty))?
             .optional("targets", |v| {
                 let parsed = array_of(v, trimmed_non_empty)?;
                 match &parsed {
@@ -955,7 +957,8 @@ mod schema {
         };
         let empty =
             |key: &str| matches!(object.get(key), Some(JsValue::Array(items)) if items.is_empty());
-        if empty("skills") && empty("agents") && empty("commands") {
+        if empty("skills") && empty("agents") && empty("commands") && empty("hooks") && empty("mcp")
+        {
             return Err(Invalid);
         }
         Ok(parsed)
@@ -1297,6 +1300,9 @@ mod tests {
 
         let agents_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"agents":{"source":"github:acme/skills","agents":["reviewer"]}}}"#;
         assert!(read(agents_only).is_ok());
+
+        let extras_only = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"hooks":{"source":"github:acme/hooks","hooks":["guard"]},"mcp":{"source":"github:acme/mcp","mcp":["demo"]}}}"#;
+        assert!(read(extras_only).is_ok());
 
         for invalid in [
             r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":[]}}}"#,

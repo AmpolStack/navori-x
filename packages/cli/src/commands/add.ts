@@ -273,6 +273,14 @@ export const addCommand = defineCommand({
       description:
         "Comma-separated engine roots for the materialized skills (claude, opencode, grok, antigravity...); omitted keeps .agents/skills",
     },
+    hooks: {
+      type: "boolean",
+      description: "With add source: import hook scripts from the same engine (opt-in)",
+    },
+    mcp: {
+      type: "boolean",
+      description: "With add source: merge MCP servers into the target JSON config (opt-in)",
+    },
   },
   async run({ args }) {
     const cwd = resolve(args.cwd ?? process.cwd());
@@ -364,6 +372,8 @@ export const addCommand = defineCommand({
       let skills = catalog.skills.map((skill) => skill.id);
       let agents = catalog.agents.map((agent) => agent.id);
       let commands = catalog.commands.map((command) => command.id);
+      let hooks = args.hooks ? catalog.hooks.map((hook) => hook.id) : [];
+      let mcp = args.mcp ? catalog.mcp.map((server) => server.id) : [];
       let targets = selectedTargets;
       if (!args.yes) {
         const chosenSkills = await p.multiselect({
@@ -418,6 +428,42 @@ export const addCommand = defineCommand({
           commands = chosenCommands as string[];
         }
 
+        if (args.hooks && catalog.hooks.length > 0) {
+          const chosenHooks = await p.multiselect({
+            message: ta.sourceSelectHooks,
+            options: catalog.hooks.map((hook) => ({
+              value: hook.id,
+              label: `${hook.id} (${hook.engine})`,
+            })),
+            initialValues: hooks,
+            required: false,
+          });
+          if (p.isCancel(chosenHooks)) {
+            p.cancel(ta.cancelled);
+            process.exitCode = 1;
+            return;
+          }
+          hooks = chosenHooks as string[];
+        }
+
+        if (args.mcp && catalog.mcp.length > 0) {
+          const chosenMcp = await p.multiselect({
+            message: ta.sourceSelectMcp,
+            options: catalog.mcp.map((server) => ({
+              value: server.id,
+              label: `${server.id} (${server.engine})`,
+            })),
+            initialValues: mcp,
+            required: false,
+          });
+          if (p.isCancel(chosenMcp)) {
+            p.cancel(ta.cancelled);
+            process.exitCode = 1;
+            return;
+          }
+          mcp = chosenMcp as string[];
+        }
+
         const chosenTargets = await p.multiselect({
           message: ta.sourceSelectTargets,
           options: availableTargets.map((target) => ({ value: target, label: target })),
@@ -440,6 +486,8 @@ export const addCommand = defineCommand({
         skills,
         agents,
         commands,
+        hooks,
+        mcp,
         ...(targets.length > 0 ? { targets } : {}),
       };
       const nextConfig = { ...config, skillGroups: { ...groups, [groupId]: group } };

@@ -977,6 +977,22 @@
               "minLength": 1
             }
           },
+          "hooks": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "mcp": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
           "targets": {
             "minItems": 1,
             "type": "array",
@@ -990,7 +1006,9 @@
           "source",
           "skills",
           "agents",
-          "commands"
+          "commands",
+          "hooks",
+          "mcp"
         ],
         "additionalProperties": {}
       }
