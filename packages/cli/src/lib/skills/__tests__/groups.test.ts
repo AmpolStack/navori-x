@@ -1,0 +1,194 @@
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { NavoriConfigSchema } from "../../config/schema.ts";
+import {
+  localSourceUrl,
+  materializeSkillGroup,
+  skillGroupSourceUrl,
+  SkillGroupError,
+  type SkillGroupSpec,
+} from "../groups.ts";
+
+const roots: string[] = [];
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+function scratch(name: string): string {
+  const dir = mkdtempSync(join(tmpdir(), `navori-group-${name}-`));
+  roots.push(dir);
+  return dir;
+}
+
+function git(cwd: string, args: string[]): string {
+  const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
+  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function commit(repo: string, message: string): string {
+  git(repo, ["add", "-A"]);
+  git(repo, [
+    "-c",
+    "user.name=test",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "-qm",
+    message,
+  ]);
+  return git(repo, ["rev-parse", "HEAD"]);
+}
+
+function skill(repo: string, id: string, body: string): void {
+  const dir = join(repo, "skills", id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, "SKILL.md"),
+    `---\nname: ${id}\ndescription: ${id} skill\n---\n\n${body}\n`,
+  );
+}
+
+function fixture(): {
+  repo: string;
+  source: string;
+  config: ReturnType<typeof NavoriConfigSchema.parse>;
+} {
+  const repo = scratch("repo");
+  git(repo, ["init", "-q"]);
+  skill(repo, "api-design", "API design body.");
+  skill(repo, "db-migrations", "DB migrations body.");
+  skill(repo, "other", "Other body.");
+  commit(repo, "init");
+  return {
+    repo,
+    source: localSourceUrl(repo),
+    config: NavoriConfigSchema.parse({ name: "demo", preset: "custom", engines: ["claude"] }),
+  };
+}
+
+describe("materializeSkillGroup", () => {
+  it("materializes only the selected skills and pins the commit", () => {
+    const { repo, source, config } = fixture();
+    const cwd = scratch("cwd");
+    const group: SkillGroupSpec = { source, skills: ["api-design"] };
+
+    const result = materializeSkillGroup(cwd, "backend", group, config);
+
+    expect(result.ref).toBe(git(repo, ["rev-parse", "HEAD"]));
+    expect(result.written).toEqual([".agents/skills/api-design/SKILL.md"]);
+    const content = readFileSync(join(cwd, ".agents/skills/api-design/SKILL.md"), "utf8");
+    expect(content).toContain('navori:managed id="group-backend-api-design"');
+    expect(content).toContain("API design body.");
+    expect(existsSync(join(cwd, ".agents/skills/db-migrations"))).toBe(false);
+    expect(existsSync(join(cwd, ".agents/skills/other"))).toBe(false);
+  });
+
+  it("honors a pinned ref instead of the repository HEAD", () => {
+    const { repo, source, config } = fixture();
+    const first = git(repo, ["rev-parse", "HEAD"]);
+    skill(repo, "api-design", "Changed body.");
+    commit(repo, "change");
+
+    const cwd = scratch("cwd");
+    const result = materializeSkillGroup(
+      cwd,
+      "backend",
+      { source, skills: ["api-design"], ref: first },
+      config,
+    );
+
+    expect(result.ref).toBe(first);
+    expect(readFileSync(join(cwd, ".agents/skills/api-design/SKILL.md"), "utf8")).toContain(
+      "API design body.",
+    );
+  });
+
+  it("rejects a skill the source does not contain", () => {
+    const { source, config } = fixture();
+    const cwd = scratch("cwd");
+    expect(() =>
+      materializeSkillGroup(cwd, "backend", { source, skills: ["missing"] }, config),
+    ).toThrowError(SkillGroupError);
+    try {
+      materializeSkillGroup(cwd, "backend", { source, skills: ["missing"] }, config);
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("missing-skill");
+    }
+  });
+
+  it("rejects a traversal-shaped skill id", () => {
+    const { source, config } = fixture();
+    const cwd = scratch("cwd");
+    try {
+      materializeSkillGroup(cwd, "backend", { source, skills: ["../evil"] }, config);
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("invalid-skill");
+    }
+  });
+
+  it("rejects an unsupported source scheme", () => {
+    const { config } = fixture();
+    const cwd = scratch("cwd");
+    try {
+      materializeSkillGroup(
+        cwd,
+        "backend",
+        { source: "http://example.test/x", skills: ["a"] },
+        config,
+      );
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("invalid-source");
+    }
+  });
+
+  it("maps github:owner/repo to its clone URL", () => {
+    expect(skillGroupSourceUrl("github:acme/skills-backend")).toBe(
+      "https://github.com/acme/skills-backend.git",
+    );
+  });
+
+  it("surfaces a Git failure as a git error", () => {
+    const { config } = fixture();
+    const cwd = scratch("cwd");
+    try {
+      materializeSkillGroup(
+        cwd,
+        "backend",
+        { source: localSourceUrl(join(scratch("missing"), "repo")), skills: ["api-design"] },
+        config,
+      );
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("git");
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a symlink inside a skill directory", () => {
+    const { repo, source, config } = fixture();
+    symlinkSync("/etc/passwd", join(repo, "skills", "api-design", "leak"));
+    commit(repo, "symlink");
+    const cwd = scratch("cwd");
+    try {
+      materializeSkillGroup(cwd, "backend", { source, skills: ["api-design"] }, config);
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect((error as SkillGroupError).code).toBe("unsafe-file");
+    }
+  });
+});
