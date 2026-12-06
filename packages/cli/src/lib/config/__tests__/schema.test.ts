@@ -445,3 +445,40 @@ describe("NavoriConfigSchema — claudePlugins", () => {
     );
   });
 });
+
+describe("NavoriConfigSchema — skillGroups", () => {
+  it("is optional, so old configs keep parsing", () => {
+    expect(NavoriConfigSchema.parse({ ...MINIMAL }).skillGroups).toBeUndefined();
+  });
+
+  it("accepts a group with a source and at least one skill", () => {
+    const c = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: {
+        backend: { source: "github:acme/skills-backend", skills: ["api-design", "db-migrations"] },
+      },
+    });
+    expect(c.skillGroups?.backend?.source).toBe("github:acme/skills-backend");
+    expect(c.skillGroups?.backend?.skills).toEqual(["api-design", "db-migrations"]);
+  });
+
+  it("preserves a future ref instead of stripping it", () => {
+    const c = NavoriConfigSchema.parse({
+      ...MINIMAL,
+      skillGroups: {
+        backend: { source: "github:acme/skills-backend", skills: ["api-design"], ref: "v1" },
+      },
+    });
+    expect(c.skillGroups?.backend).toMatchObject({ ref: "v1" });
+  });
+
+  it.each([
+    ["empty skills", { backend: { source: "github:acme/skills", skills: [] } }],
+    ["empty source", { backend: { source: "", skills: ["a"] } }],
+    ["empty skill id", { backend: { source: "github:acme/skills", skills: [""] } }],
+    ["non-kebab group", { "Back End": { source: "github:acme/skills", skills: ["a"] } }],
+    ["missing source", { backend: { skills: ["a"] } }],
+  ])("rejects %s", (_label, skillGroups) => {
+    expect(NavoriConfigSchema.safeParse({ ...MINIMAL, skillGroups }).success).toBe(false);
+  });
+});

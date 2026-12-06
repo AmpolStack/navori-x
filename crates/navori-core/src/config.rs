@@ -923,6 +923,34 @@ mod schema {
             .strip())
     }
 
+    /// `/^[a-z0-9][a-z0-9-]*$/` for a skill group id.
+    fn skill_group_name(key: &JsString) -> bool {
+        key.to_rust().is_some_and(|name| {
+            let mut bytes = name.bytes();
+            bytes
+                .next()
+                .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+    }
+
+    fn skill_group(value: &JsValue) -> Parsed {
+        Ok(Shape::new(value)?
+            .required("source", trimmed_non_empty)?
+            .required("skills", |v| {
+                let parsed = array_of(v, trimmed_non_empty)?;
+                match &parsed {
+                    JsValue::Array(items) if items.is_empty() => Err(Invalid),
+                    _ => Ok(parsed),
+                }
+            })?
+            .passthrough())
+    }
+
+    fn skill_groups(value: &JsValue) -> Parsed {
+        record(value, skill_group_name, skill_group)
+    }
+
     fn deliveries(value: &JsValue) -> Parsed {
         Ok(Shape::new(value)?
             .optional("splitMinTasks", |v| safe_integer_at_least(v, 1.0))?
@@ -1221,6 +1249,7 @@ mod schema {
             .optional("progress", progress)?
             .optional("project", project)?
             .optional("monorepo", monorepo)?
+            .optional("skillGroups", skill_groups)?
             .passthrough())
     }
 
@@ -1228,5 +1257,33 @@ mod schema {
         let mut mode = JsObject::new();
         mode.insert("mode", JsValue::string("opt-in"));
         JsValue::Object(mode)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read;
+
+    #[test]
+    fn skill_groups_are_optional_and_validated() -> Result<(), String> {
+        let minimal = br#"{"name":"demo","preset":"custom","engines":["claude"]}"#;
+        let parsed = read(minimal).map_err(|error| format!("{error:?}"))?;
+        assert!(parsed.warnings.is_empty());
+
+        let valid = br#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":["api-design"],"ref":"v1"}}}"#;
+        let parsed = read(valid).map_err(|error| format!("{error:?}"))?;
+        let text = parsed.data.stringify(Some(0)).ok_or("unstringifiable")?;
+        assert!(text.contains("\"skillGroups\""));
+        assert!(text.contains("\"ref\""));
+
+        for invalid in [
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"github:acme/skills","skills":[]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"source":"","skills":["a"]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"Back End":{"source":"github:acme/skills","skills":["a"]}}}"#,
+            r#"{"name":"demo","preset":"custom","engines":["claude"],"skillGroups":{"backend":{"skills":["a"]}}}"#,
+        ] {
+            assert!(read(invalid.as_bytes()).is_err(), "{invalid}");
+        }
+        Ok(())
     }
 }

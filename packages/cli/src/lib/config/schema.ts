@@ -598,6 +598,21 @@ const ProjectSchema = z
   })
   .passthrough();
 
+const SkillGroupSchema = z
+  .object({
+    /** `github:owner/repo`, an HTTPS Git URL or a local path; resolution lands in T2.3. */
+    source: z.string().trim().min(1),
+    /** Skill ids or paths to materialize from `source`. At least one. */
+    skills: z.array(z.string().trim().min(1)).min(1),
+  })
+  // `ref` and future selectors are resolved in T2.3; preserve them instead of stripping.
+  .passthrough();
+
+const SkillGroupsSchema = z.record(
+  z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "skill group id must be kebab-case"),
+  SkillGroupSchema,
+);
+
 export const NavoriConfigSchema = z
   .object({
     $schema: z.string().optional(),
@@ -701,6 +716,8 @@ export const NavoriConfigSchema = z
     progress: ProgressSchema.optional(),
     project: ProjectSchema.optional(),
     monorepo: MonorepoSchema.optional(),
+    /** Named external skill sets (`source` + `skills`), resolved by `add group:<id>` in T2.3. */
+    skillGroups: SkillGroupsSchema.optional(),
   })
   // Preserve unknown top-level fields so downgrades / forward-compat
   // don't silently destroy data the user added (custom tooling fields,
