@@ -69,6 +69,10 @@ export const platformPackage = (platform) => `@navori-x/cli-${platform}`;
 /** The only place the legacy package's name lives. */
 export const LEGACY_PACKAGE = "@navori-x/legacy";
 
+/** The fork's public repository, used by every assembled manifest. */
+export const REPOSITORY = "git+https://github.com/AmpolStack/navori-x.git";
+export const HOMEPAGE = "https://github.com/AmpolStack/navori-x";
+
 /** The entry the launcher and `delegate.rs` run (`<pkg>/legacy/dist/index.js`), onto the real one. */
 export const LEGACY_SHIM = `#!/usr/bin/env node
 // Entry shim: the frozen TS lives at packages/cli/dist so it finds crates/ported.json.
@@ -170,8 +174,8 @@ export function legacyManifest(version, ts) {
     version,
     description: "The frozen TypeScript navori CLI that the native navx package delegates to.",
     license: ts.license,
-    repository: ts.repository,
-    homepage: ts.homepage,
+    repository: { type: "git", url: REPOSITORY },
+    homepage: HOMEPAGE,
     type: "module",
     bin: { "navx-legacy": "navori/dist/index.js" },
     files: ["navori"],
@@ -439,8 +443,8 @@ export function mainManifest(version, ts) {
     version,
     description: ts.description,
     license: ts.license,
-    repository: ts.repository,
-    homepage: ts.homepage,
+    repository: { type: "git", url: REPOSITORY },
+    homepage: HOMEPAGE,
     keywords: ts.keywords,
     bin: {
       navx: "bin/navx",
@@ -463,7 +467,7 @@ export function platformManifest(platform, version, ts) {
     version,
     description: `The navx binary for ${platform}.`,
     license: ts.license,
-    repository: ts.repository,
+    repository: { type: "git", url: REPOSITORY },
     os: [os],
     cpu: [cpu],
     files: ["bin"],
