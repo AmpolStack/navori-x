@@ -7,7 +7,7 @@
 - **Rama de trabajo:** `feat/navx`
 - **Binario:** `navx` · **Paquete:** `navori` (el renombrado a `@navori-x/cli` se difiere a T0.7)
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
-- **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (privado), rama `feat/navx`.
+- **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
 - **Release:** `v0.13.0-navx.1` (prerelease) con los tres tarballs.
 
 ## Decisiones
@@ -125,8 +125,12 @@ Validado sobre `feat/navx` en `d2054617`.
 - Release `v0.13.0-navx.1` (prerelease):
   `navori-x-cli-0.13.0.tgz`, `navori-x-cli-linux-x64-0.13.0.tgz`,
   `navori-x-legacy-0.13.0.tgz`.
-- No se publicó en npm: falta un token/registro del scope `@navori-x`; los tarballs están en la
-  release.
+- **npm:** publicados `@navori-x/legacy@0.13.0`, `@navori-x/cli-linux-x64@0.13.0` y
+  `@navori-x/cli@0.13.0` (`npm view` responde; `npm install @navori-x/cli@0.13.0` + `navx
+  --version` en Windows devuelve `0.13.0`).
+- `NPM_TOKEN` quedó en GitHub Secrets y en `.env` (ignorado). El token inicial se expuso en el
+  chat y debe revocarse; el vigente expira el 2026-12-13.
+- No se configuró Trusted Publishing; para CI a largo plazo conviene migrar a él o rotar el token.
 
 ## Arquitectura 0.13 (mapa real)
 
