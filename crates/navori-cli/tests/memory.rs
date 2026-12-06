@@ -100,6 +100,20 @@ fn stdout(output: &Output) -> String {
 }
 
 #[test]
+fn help_is_served_natively() -> TestResult {
+    let fixture = Fixture::new("help", 0)?;
+    fixture.config(r#"["opencode"]"#)?;
+    for flag in ["--help", "-h"] {
+        let output = fixture.run(&["memory", "promote", flag], &[])?;
+        assert_eq!(output.status.code(), Some(0), "{:?}", output);
+        let text = stdout(&output);
+        assert!(text.contains("memory promote"), "{flag}: {text}");
+        assert!(text.contains("--apply"), "{flag}: {text}");
+    }
+    Ok(())
+}
+
+#[test]
 fn promote_is_dry_by_default_and_requires_confirmation() -> TestResult {
     let fixture = Fixture::new("promote", 0)?;
     fixture.config(r#"["opencode"]"#)?;

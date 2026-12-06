@@ -277,6 +277,8 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
   escribe cada candidato con `engram save`; un fallo deja el journal intacto; con
   `NAVORI_HOOK_IMPL`/`NAVORI_HOOK_ENGINE` se niega (exit 2). El comando queda fuera de
   `ROOT_COMMANDS` para no romper el golden de superficie TS; se documenta en su lugar.
+  `--help`/`-h` están declarados en `crates/ported.json`; sin eso la invocación delegaba al TS
+  y mostraba la ayuda raíz en vez de la del subcomando.
 - **T4.4** (`f279584d`): `memory_no_write.rs` pone un `engram` falso en `PATH` y comprueba que
   `render`, `sync` y `hook engram-write-guard` no invocan `engram save`.
 
