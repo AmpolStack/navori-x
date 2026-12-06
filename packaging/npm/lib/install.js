@@ -1,15 +1,16 @@
 "use strict";
 // Spec 0062 T6 (R22; D17 of 0057, D53): the postinstall puts the platform binary in place of the
-// JS bins, so `navori`, `navori-native-hook` and `navori-rust` (the name the hook prologue looks up) start without Node. It only does so when the binary
-// answers `--version` with this package's version; otherwise the JS bins stay and run it through
-// Node (F43). It never fails the install.
+// JS bins, so `navx`, `navx-native-hook`, `navx-rust` and the internal `navori-rust` (the name the
+// hook prologue looks up) start without Node. It only does so when the binary answers `--version`
+// with this package's version; otherwise the JS bins stay and run it through Node (F43). It never
+// fails the install.
 
 const { spawnSync } = require("node:child_process");
 const { chmodSync, copyFileSync, readFileSync, renameSync, rmSync } = require("node:fs");
 const { join } = require("node:path");
 const { findBinary } = require("./launcher.js");
 
-const BINS = ["navori", "navori-native-hook", "navori-rust"];
+const BINS = ["navx", "navx-native-hook", "navx-rust", "navori-rust"];
 
 /**
  * pnpm links bins through a shell shim that runs `node <bin>`, so a native file there would be
@@ -56,7 +57,7 @@ function postinstall(root) {
   } catch (error) {
     outcome = `kept the JS bins: ${error instanceof Error ? error.message : String(error)}`;
   }
-  process.stdout.write(`navori postinstall: ${outcome}\n`);
+  process.stdout.write(`@navori-x/cli postinstall: ${outcome}\n`);
 }
 
 module.exports = { BINS, shimsRunNode, linkBinary, postinstall };

@@ -20,18 +20,18 @@ const NO_NATIVE_HOOK = 127;
  */
 function platformPackage(platform = process.platform, arch = process.arch) {
   const key = `${platform}-${arch}`;
-  return PLATFORMS.includes(key) ? `navori-${key}` : undefined;
+  return PLATFORMS.includes(key) ? `@navori-x/cli-${key}` : undefined;
 }
 
 /**
  * The binary the platform package installed next to this package, if any.
- * @param {string} root the `navori` package directory
+ * @param {string} root the `@navori-x/cli` package directory
  * @returns {string | undefined}
  */
 function findBinary(root, pkg = platformPackage()) {
   if (pkg === undefined) return undefined;
   try {
-    return require.resolve(`${pkg}/bin/navori`, { paths: [root] });
+    return require.resolve(`${pkg}/bin/navx`, { paths: [root] });
   } catch {
     // An optional dependency the manager skipped, or one that failed to install.
     return undefined;
@@ -60,8 +60,9 @@ function callerEnv(env) {
 }
 
 /**
- * What a bin runs: the binary through Node, the frozen TS, or nothing for the native hook and `navori-rust`.
- * @param {"navori" | "navori-native-hook" | "navori-rust"} name
+ * What a bin runs: the binary through Node, the frozen TS, or nothing for the native hook and the
+ * rust alias.
+ * @param {"navx" | "navx-native-hook" | "navx-rust" | "navori-rust"} name
  * @param {{ root: string, binary?: string, argv: string[], env: NodeJS.ProcessEnv }} options
  * @returns {{ program: string, args: string[], env: NodeJS.ProcessEnv } | { exit: number }}
  */
@@ -72,14 +73,14 @@ function plan(name, { root, binary, argv, env }) {
     const caller = callerEnv(env);
     return { program: binary, args: argv, env: { ...caller, NAVORI_TS_CLI: caller.NAVORI_TS_CLI || legacy } };
   }
-  // `navori-rust` is the name the hook prologue looks up: it behaves as `navori-native-hook`.
-  if (name !== "navori") return { exit: NO_NATIVE_HOOK };
+  // `navori-rust` is the name the hook prologue looks up: it behaves as `navx-native-hook`.
+  if (name !== "navx") return { exit: NO_NATIVE_HOOK };
   return { program: process.execPath, args: [legacy, ...argv], env };
 }
 
 /**
  * Runs a bin and ends this process the way the child ended (exit code or signal).
- * @param {"navori" | "navori-native-hook" | "navori-rust"} name
+ * @param {"navx" | "navx-native-hook" | "navx-rust" | "navori-rust"} name
  * @param {string} root
  */
 function launch(name, root) {

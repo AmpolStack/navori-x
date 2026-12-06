@@ -26,7 +26,7 @@ interface Launcher {
   platformPackage: (platform?: string, arch?: string) => string | undefined;
   callerEnv: (env: Env) => Env;
   plan: (
-    name: "navori" | "navori-native-hook" | "navori-rust",
+    name: "navx" | "navx-native-hook" | "navx-rust" | "navori-rust",
     options: { root: string; binary?: string; argv: string[]; env: Env },
   ) => Step;
 }
@@ -35,6 +35,7 @@ interface Install {
 }
 interface Assemble {
   PLATFORMS: string[];
+  MAIN_PACKAGE: string;
   LEGACY_PACKAGE: string;
   LEGACY_SHIM: string;
   integrityOf: (file: string) => string;
@@ -75,6 +76,7 @@ interface Assemble {
     version: string,
     ts: Record<string, unknown>,
   ) => {
+    name: string;
     bin: Record<string, string>;
     optionalDependencies: Record<string, string>;
     scripts: Record<string, string>;
@@ -117,13 +119,13 @@ function executable(path: string, body: string): void {
   chmodSync(path, 0o755);
 }
 
-/** An installed `navori` package: the real JS bins, a fake frozen TS and, optionally, a binary. */
+/** An installed `@navori-x/cli` package: the real JS bins, a fake frozen TS and, optionally, a binary. */
 function installed(binaryBody?: string): string {
-  const root = join(scratch(), "node_modules", "navori");
+  const root = join(scratch(), "node_modules", "@navori-x", "cli");
   cpSync(npmDir, root, { recursive: true });
   writeFileSync(
     join(root, "package.json"),
-    `${JSON.stringify({ name: "navori", version: "9.9.9" })}\n`,
+    `${JSON.stringify({ name: "@navori-x/cli", version: "9.9.9" })}\n`,
   );
   mkdirSync(join(root, "legacy", "dist"), { recursive: true });
   writeFileSync(
@@ -132,13 +134,13 @@ function installed(binaryBody?: string): string {
   );
   const pkg = launcher.platformPackage();
   if (binaryBody !== undefined && pkg !== undefined) {
-    const binDir = join(root, "..", ...pkg.split("/"), "bin");
+    const binDir = join(root, "..", ...pkg.split("/").slice(1), "bin");
     mkdirSync(binDir, { recursive: true });
     writeFileSync(
       join(binDir, "..", "package.json"),
       `${JSON.stringify({ name: pkg, version: "9.9.9" })}\n`,
     );
-    executable(join(binDir, "navori"), binaryBody);
+    executable(join(binDir, "navx"), binaryBody);
   }
   return root;
 }
@@ -155,7 +157,7 @@ function bin(
   });
 }
 
-describe("lanzador del paquete navori", () => {
+describe("lanzador del paquete @navori-x/cli", () => {
   // Covers: R22
   it("sin binario corre legacy y sin postinstall corre el binario por Node", () => {
     const legacy = (root: string): string => join(root, "legacy", "dist", "index.js");
@@ -163,7 +165,7 @@ describe("lanzador del paquete navori", () => {
       PATH: "/usr/bin",
       NODE_PATH: "/p/node_modules/.bin/../.pnpm/x/node_modules:/mine",
     };
-    const viaNode = launcher.plan("navori", { root: "/pkg", binary: "/bin/nv", argv: ["a"], env });
+    const viaNode = launcher.plan("navx", { root: "/pkg", binary: "/bin/nv", argv: ["a"], env });
     expect(viaNode).toEqual({
       program: "/bin/nv",
       args: ["a"],
@@ -171,27 +173,28 @@ describe("lanzador del paquete navori", () => {
       env: { PATH: "/usr/bin", NODE_PATH: "/mine", NAVORI_TS_CLI: legacy("/pkg") },
     });
     expect(
-      launcher.plan("navori", {
+      launcher.plan("navx", {
         root: "/pkg",
         binary: "/bin/nv",
         argv: [],
         env: { NAVORI_TS_CLI: "/x.js" },
       }),
     ).toMatchObject({ env: { NAVORI_TS_CLI: "/x.js" } });
-    expect(launcher.plan("navori", { root: "/pkg", argv: ["a"], env })).toEqual({
+    expect(launcher.plan("navx", { root: "/pkg", argv: ["a"], env })).toEqual({
       program: process.execPath,
       args: [legacy("/pkg"), "a"],
       env,
     });
-    expect(launcher.plan("navori-native-hook", { root: "/pkg", argv: [], env })).toEqual({
+    expect(launcher.plan("navx-native-hook", { root: "/pkg", argv: [], env })).toEqual({
       exit: 127,
     });
+    expect(launcher.plan("navx-rust", { root: "/pkg", argv: [], env })).toEqual({ exit: 127 });
     expect(launcher.plan("navori-rust", { root: "/pkg", argv: [], env })).toEqual({ exit: 127 });
     expect(
-      launcher.plan("navori-rust", { root: "/pkg", binary: "/b/navori", argv: ["hook"], env }),
-    ).toMatchObject({ program: "/b/navori", args: ["hook"] });
+      launcher.plan("navx-rust", { root: "/pkg", binary: "/b/navx", argv: ["hook"], env }),
+    ).toMatchObject({ program: "/b/navx", args: ["hook"] });
     expect(launcher.callerEnv({ NODE_PATH: "/a/.pnpm/b:/a/.pnpm" })).toEqual({});
-    expect(launcher.platformPackage("linux", "x64")).toBe("navori-linux-x64");
+    expect(launcher.platformPackage("linux", "x64")).toBe("@navori-x/cli-linux-x64");
     expect(launcher.platformPackage("win32", "x64")).toBeUndefined();
     expect(launcher.PLATFORMS).toEqual(assemble.PLATFORMS);
   });
@@ -201,20 +204,22 @@ describe("lanzador del paquete navori", () => {
     "los bins JS ejecutan el binario, el TS congelado o salen con 127, y reproducen su salida",
     () => {
       const withBinary = installed('echo "binary $* ts=$NAVORI_TS_CLI"; exit 7');
-      const run = bin(withBinary, "navori", ["x", "y"]);
+      const run = bin(withBinary, "navx", ["x", "y"]);
       expect(run.status).toBe(7);
       expect(run.stdout).toBe(`binary x y ts=${join(withBinary, "legacy", "dist", "index.js")}\n`);
-      expect(bin(withBinary, "navori-native-hook", ["hook"]).stdout).toMatch(/^binary hook /);
+      expect(bin(withBinary, "navx-native-hook", ["hook"]).stdout).toMatch(/^binary hook /);
+      expect(bin(withBinary, "navx-rust", ["hook"]).stdout).toMatch(/^binary hook /);
       expect(bin(withBinary, "navori-rust", ["hook"]).stdout).toMatch(/^binary hook /);
 
       const killed = installed("kill -TERM $$");
-      expect(bin(killed, "navori").signal).toBe("SIGTERM");
+      expect(bin(killed, "navx").signal).toBe("SIGTERM");
 
       const without = installed();
-      const legacy = bin(without, "navori", ["--version"]);
+      const legacy = bin(without, "navx", ["--version"]);
       expect(legacy.stdout).toBe("legacy --version\n");
       expect(legacy.status).toBe(3);
-      expect(bin(without, "navori-native-hook", ["hook"]).status).toBe(launcher.NO_NATIVE_HOOK);
+      expect(bin(without, "navx-native-hook", ["hook"]).status).toBe(launcher.NO_NATIVE_HOOK);
+      expect(bin(without, "navx-rust", ["hook"]).status).toBe(launcher.NO_NATIVE_HOOK);
       expect(bin(without, "navori-rust", ["hook"]).status).toBe(launcher.NO_NATIVE_HOOK);
     },
   );
@@ -222,61 +227,63 @@ describe("lanzador del paquete navori", () => {
 
 describe("postinstall", () => {
   // Covers: R22
-  it("pone el binario en ambos bins solo si --version coincide, y nunca bajo pnpm", () => {
+  it("pone el binario en los bins solo si --version coincide, y nunca bajo pnpm", () => {
     const root = installed();
-    const binary = join(scratch(), "navori");
-    const original = readFileSync(join(root, "bin", "navori"), "utf8");
+    const binary = join(scratch(), "navx");
+    const original = readFileSync(join(root, "bin", "navx"), "utf8");
     const npmAgent = { npm_config_user_agent: "npm/11.20.0 node/v24" };
 
     executable(binary, "echo 1.0.0");
     expect(install.linkBinary({ root, binary, env: npmAgent })).toMatch(/expected 9\.9\.9/);
-    expect(readFileSync(join(root, "bin", "navori"), "utf8")).toBe(original);
+    expect(readFileSync(join(root, "bin", "navx"), "utf8")).toBe(original);
     expect(install.linkBinary({ root, env: npmAgent })).toMatch(/no binary/);
 
     executable(binary, "echo 9.9.9");
     expect(
       install.linkBinary({ root, binary, env: { npm_config_user_agent: "pnpm/12.16.1" } }),
     ).toMatch(/pnpm/);
-    expect(readFileSync(join(root, "bin", "navori"), "utf8")).toBe(original);
+    expect(readFileSync(join(root, "bin", "navx"), "utf8")).toBe(original);
 
     expect(install.linkBinary({ root, binary, env: npmAgent })).toBe(`linked ${binary}`);
-    for (const name of ["navori", "navori-native-hook", "navori-rust"])
+    for (const name of ["navx", "navx-native-hook", "navx-rust", "navori-rust"])
       expect(readFileSync(join(root, "bin", name), "utf8")).toBe(readFileSync(binary, "utf8"));
 
     // the entry point reports and never fails the install
     const run = spawnSync(process.execPath, [join(root, "postinstall.js")], { encoding: "utf8" });
     expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/^navori postinstall: /);
+    expect(run.stdout).toMatch(/^@navori-x\/cli postinstall: /);
   });
 });
 
 describe("ensamblado", () => {
   // Covers: R21, R22
-  it("declara los cuatro paquetes navori-<os>-<cpu> y rechaza un legacy que no coincide con su integrity", () => {
+  it("declara los cuatro paquetes @navori-x/cli-<os>-<cpu> y rechaza un legacy que no coincide con su integrity", () => {
     const ts = { license: "MIT", engines: { node: ">=22.12" } };
     const main = assemble.mainManifest("1.2.3", ts);
     expect(main.optionalDependencies).toEqual({
-      "navori-darwin-arm64": "1.2.3",
-      "navori-darwin-x64": "1.2.3",
-      "navori-linux-arm64": "1.2.3",
-      "navori-linux-x64": "1.2.3",
+      "@navori-x/cli-darwin-arm64": "1.2.3",
+      "@navori-x/cli-darwin-x64": "1.2.3",
+      "@navori-x/cli-linux-arm64": "1.2.3",
+      "@navori-x/cli-linux-x64": "1.2.3",
     });
     expect(main.bin).toEqual({
-      navori: "bin/navori",
-      "navori-native-hook": "bin/navori-native-hook",
+      navx: "bin/navx",
+      "navx-native-hook": "bin/navx-native-hook",
+      "navx-rust": "bin/navx-rust",
       "navori-rust": "bin/navori-rust",
     });
+    expect(main.name).toBe(assemble.MAIN_PACKAGE);
     expect(main.scripts).toEqual({ postinstall: "node postinstall.js" });
     expect(main.files).toContain("legacy");
     expect(assemble.platformManifest("linux-arm64", "1.2.3", ts)).toMatchObject({
-      name: "navori-linux-arm64",
+      name: "@navori-x/cli-linux-arm64",
       os: ["linux"],
       cpu: ["arm64"],
     });
   });
 
   // Covers: R22
-  it("el manifest del legacy usa el nombre de la constante, no trae scripts y expone navori-legacy", () => {
+  it("el manifest del legacy usa el nombre de la constante, no trae scripts y expone navx-legacy", () => {
     const ts = {
       license: "MIT",
       engines: { node: ">=22.12" },
@@ -286,11 +293,11 @@ describe("ensamblado", () => {
     const legacy = assemble.legacyManifest("1.2.3", ts);
     expect(legacy.name).toBe(assemble.LEGACY_PACKAGE);
     expect(legacy.version).toBe("1.2.3");
-    expect(legacy.bin).toEqual({ "navori-legacy": "navori/dist/index.js" });
+    expect(legacy.bin).toEqual({ "navx-legacy": "navori/dist/index.js" });
     expect(legacy.files).toEqual(["navori"]);
     expect(legacy.engines).toEqual({ node: ">=22.12" });
     expect(legacy).not.toHaveProperty("scripts");
-    // the bin target runs on its own (npx, an installed navori-legacy), not only through node
+    // the bin target runs on its own (npx, an installed legacy), not only through node
     expect(assemble.LEGACY_SHIM.startsWith("#!/usr/bin/env node\n")).toBe(true);
 
     const nested = assemble.nestedManifest("1.2.3", ts);

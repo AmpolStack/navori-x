@@ -24,13 +24,18 @@ fn walk(dir: &Path, files: &mut Vec<PathBuf>) -> BuildResult<()> {
 }
 
 /// `version` of `packages/cli/package.json`, with the same `name === "navori"` check as
-/// `readCliVersion`.
+/// `readCliVersion`. The source package keeps the frozen `navori` name internally even though the
+/// assembled artifact is published as `@navori-x/cli`.
 fn ts_cli_version(repo: &Path) -> BuildResult<String> {
     let path = repo.join("packages/cli/package.json");
     println!("cargo::rerun-if-changed={}", path.display());
     let package: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
     if package["name"].as_str() != Some("navori") {
-        return Err(format!("{} is not the navori package", path.display()).into());
+        return Err(format!(
+            "{} is not the frozen navori TS package (@navori-x/cli is the published artifact)",
+            path.display()
+        )
+        .into());
     }
     match package["version"].as_str() {
         Some(version) if !version.is_empty() => Ok(version.to_owned()),

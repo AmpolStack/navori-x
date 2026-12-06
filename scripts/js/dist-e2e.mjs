@@ -219,26 +219,26 @@ function inner(scenario, { version, alias }) {
   check("install", install.status === 0, install.status === 0 ? "" : `${install.stderr}`.trim().slice(-400));
   if (install.status !== 0) return done();
 
-  const pkg = join(project, "node_modules", "navori");
-  facts.navoriBin = kindOf(join(pkg, "bin", "navori"));
-  facts.nativeHookBin = kindOf(join(pkg, "bin", "navori-native-hook"));
-  const platformBinary = join(project, "node_modules", platformPackage("linux-x64"), "bin", "navori");
+  const pkg = join(project, "node_modules", "@navori-x", "cli");
+  facts.navoriBin = kindOf(join(pkg, "bin", "navx"));
+  facts.nativeHookBin = kindOf(join(pkg, "bin", "navx-native-hook"));
+  const platformBinary = join(project, "node_modules", platformPackage("linux-x64"), "bin", "navx");
   facts.platformBinary = kindOf(platformBinary);
-  if (alias) symlinkSync(facts.navoriBin === "binary" ? join(pkg, "bin", "navori") : platformBinary, join(bin, "navori-rust"));
+  if (alias) symlinkSync(facts.navoriBin === "binary" ? join(pkg, "bin", "navx") : platformBinary, join(bin, "navori-rust"));
   const started = process.hrtime.bigint();
-  const ver = run(["navori", "--version"]);
+  const ver = run(["navx", "--version"]);
   facts.versionMs = Number(process.hrtime.bigint() - started) / 1e6;
-  check("navori --version", ver.status === 0 && ver.stdout.trim() === version, `${ver.stdout.trim()} (expected ${version})`);
+  check("navx --version", ver.status === 0 && ver.stdout.trim() === version, `${ver.stdout.trim()} (expected ${version})`);
   const which = run(["sh", "-c", "command -v navori-rust"]);
   facts.navoriRust = which.status === 0 ? which.stdout.trim() : null;
   check(
     "navori-rust on PATH (the name the rendered hooks look for)",
     which.status === 0,
-    which.status === 0 ? which.stdout.trim() : "absent: the package exposes only navori and navori-native-hook",
+    which.status === 0 ? which.stdout.trim() : "absent: the package exposes navx, navx-native-hook, navx-rust and navori-rust",
   );
 
-  const init = run(["navori", "init", "--yes"]);
-  check("navori init --yes", init.status === 0, init.status === 0 ? "" : `${init.stderr}`.trim().slice(-300));
+  const init = run(["navx", "init", "--yes"]);
+  check("navx init --yes", init.status === 0, init.status === 0 ? "" : `${init.stderr}`.trim().slice(-300));
   if (init.status !== 0) return done();
   const configPath = join(project, "navori.config.json");
   /** @type {(edit: (config: Record<string, unknown>) => void) => void} */
@@ -254,7 +254,7 @@ function inner(scenario, { version, alias }) {
   });
   const guardScripts = [".pi/navori/hooks/guard-destructive.sh", ".claude/hooks/guard-destructive.sh"];
   const nativeBlock = () => guardScripts.every((s) => existsSync(join(project, s)) && readFileSync(join(project, s), "utf8").includes("navori:native-runtime start"));
-  const render1 = run(["navori", "render", "--apply"]);
+  const render1 = run(["navx", "render", "--apply"]);
   check("render --apply (claude + pi)", render1.status === 0, render1.status === 0 ? "" : `${render1.stderr}`.trim().slice(-300));
   check(
     "guard carries the native block with the default plugins",
@@ -266,7 +266,7 @@ function inner(scenario, { version, alias }) {
   editConfig((config) => {
     config.plugins = { .../** @type {Record<string, unknown>} */ (config.plugins ?? {}), tgrep: { enabled: true } };
   });
-  const render2 = run(["navori", "render", "--apply"]);
+  const render2 = run(["navx", "render", "--apply"]);
   check("render --apply with plugins.tgrep", render2.status === 0 && nativeBlock(), nativeBlock() ? "" : "guard still without the native block");
 
   const manifestPath = join(pkg, "legacy", "crates", "ported.json");
@@ -315,11 +315,11 @@ function inner(scenario, { version, alias }) {
     check("activation-verify on guard-destructive", false, `${verify.stderr}`.trim().slice(-300), gates);
   }
 
-  const doctor = run(["navori", "doctor"]);
+  const doctor = run(["navx", "doctor"]);
   const doctorOutput = `${doctor.stdout}${doctor.stderr}`;
   // Without the postinstall (pnpm, --ignore-scripts) the bins are the Node launcher, and doctor
   // has to say so with the fix for each manager; with it, the note must not appear.
-  const launcherOnPath = kindOf(join(bin, "navori-rust")) === "script" || kindOf(join(bin, "navori")) === "script";
+  const launcherOnPath = kindOf(join(bin, "navori-rust")) === "script" || kindOf(join(bin, "navx")) === "script";
   const note = launcherNote(doctorOutput);
   check(
     launcherOnPath ? "doctor warns that the bins on PATH are the Node launcher" : "doctor gives no Node-launcher note",
@@ -327,7 +327,7 @@ function inner(scenario, { version, alias }) {
     note ?? "no note",
   );
   const unexpected = unexpectedWarnings(doctorOutput, launcherOnPath ? [...EXPECTED_DOCTOR_WARNINGS, note ?? ""].filter(Boolean) : undefined);
-  check("navori doctor", doctor.status === 0 && unexpected.length === 0, [`exit ${doctor.status}`, ...unexpected.map((w) => `unexpected: ${w.slice(0, 160)}`)].join("; "));
+  check("navx doctor", doctor.status === 0 && unexpected.length === 0, [`exit ${doctor.status}`, ...unexpected.map((w) => `unexpected: ${w.slice(0, 160)}`)].join("; "));
   return done();
 }
 

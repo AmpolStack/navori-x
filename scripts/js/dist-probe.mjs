@@ -73,7 +73,7 @@ export function installPlan(manager, scripts, tarballs) {
       // bun blocks dependency scripts unless the project trusts the package.
       return {
         argv: ["bun", "add", ...(scripts ? [] : ["--ignore-scripts"]), ...tarballs],
-        manifest: scripts ? { ...base, trustedDependencies: ["navori"] } : base,
+        manifest: scripts ? { ...base, trustedDependencies: ["@navori-x/cli"] } : base,
         linked: scripts,
       };
     default:
@@ -233,16 +233,16 @@ export function checkInstall({ project, version, legacyVersion, native, linked, 
   const run = (bin, args) =>
     spawnSync(join(bins, bin), args, { cwd: project, encoding: "utf8", env, timeout: 60_000 });
 
-  const own = run("navori", ["--version"]);
+  const own = run("navx", ["--version"]);
   const expected = native ? version : legacyVersion;
   // The frozen TS prints through consola, which prefixes `[log] ` under CI: its last word counts.
   if (own.status !== 0 || own.stdout.trim().split(/\s+/).at(-1) !== expected) {
-    failures.push(`navori --version answered ${JSON.stringify(own.stdout.trim())} (exit ${own.status}), expected ${expected}`);
+    failures.push(`navx --version answered ${JSON.stringify(own.stdout.trim())} (exit ${own.status}), expected ${expected}`);
   }
   // `--version` cannot tell the binary from the frozen TS once both carry the release version.
   const stubDir = mkdtempSync(join(tmpdir(), "navori-probe-stub-"));
   try {
-    const lane = spawnSync(join(bins, "navori"), delegationProbe(), {
+    const lane = spawnSync(join(bins, "navx"), delegationProbe(), {
       cwd: project,
       encoding: "utf8",
       env: { ...env, NAVORI_TS_CLI: writeStubCli(stubDir) },
@@ -254,14 +254,14 @@ export function checkInstall({ project, version, legacyVersion, native, linked, 
     rmSync(stubDir, { recursive: true, force: true });
   }
   // Linked (npm/bun with scripts): every bin, `navori-rust` included, IS the binary, not a script.
-  for (const name of ["navori", "navori-native-hook", "navori-rust"]) {
-    const launcher = join(project, "node_modules", "navori", "bin", name);
+  for (const name of ["navx", "navx-native-hook", "navx-rust", "navori-rust"]) {
+    const launcher = join(project, "node_modules", "@navori-x", "cli", "bin", name);
     if (native && isScript(launcher) === linked) {
       failures.push(linked ? `the postinstall did not link the binary into ${name}` : `${name} is not the JS launcher`);
     }
   }
 
-  const hook = join(project, "node_modules", ".bin", "navori-native-hook");
+  const hook = join(project, "node_modules", ".bin", "navx-native-hook");
   if (native) {
     const c = blockingCase();
     const cwd = mkdtempSync(join(tmpdir(), "navori-probe-cwd-"));
@@ -284,7 +284,7 @@ export function checkInstall({ project, version, legacyVersion, native, linked, 
           env: { ...process.env, PATH: hookPath(), NAVORI_HOOK_IMPL: "rust", NAVORI_AUDITS_ROOT: join(cwd, "no-audits") },
         });
         failures.push(
-          `navori-native-hook did not block a destructive command: ${JSON.stringify(result.available ? { status: result.status } : result)}; stderr: ${again.stderr.trim().slice(0, 300)}`,
+          `navx-native-hook did not block a destructive command: ${JSON.stringify(result.available ? { status: result.status } : result)}; stderr: ${again.stderr.trim().slice(0, 300)}`,
         );
       }
     } finally {
@@ -293,13 +293,13 @@ export function checkInstall({ project, version, legacyVersion, native, linked, 
     const prologue = hookPrologue({ bins, script: join(hooks, ".claude", "hooks", c.hook), input: c.input });
     failures.push(...prologue.failures);
     timings.push(`${prologue.ms.toFixed(1)} ms per rendered hook`);
-    const delegated = run("navori", delegationProbe());
+    const delegated = run("navx", delegationProbe());
     const text = `${delegated.stdout}${delegated.stderr}`;
     if ([69, 70].includes(delegated.status ?? -1) || !text.includes(`v${legacyVersion}`)) {
       failures.push(`a delegated subcommand did not reach the frozen TS v${legacyVersion} (exit ${delegated.status})`);
     }
   } else {
-    for (const name of ["navori-native-hook", "navori-rust"]) {
+    for (const name of ["navx-native-hook", "navx-rust", "navori-rust"]) {
       const result = spawnSync(join(bins, name), ["hook"], { cwd: project, input: "", encoding: "utf8" });
       if (result.status !== 127) failures.push(`${name} without a binary exited ${result.status}, expected 127`);
     }

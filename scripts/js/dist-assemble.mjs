@@ -12,10 +12,10 @@ import { isMain } from "./is-main.mjs";
  * publishing them. During coexistence `packages/cli` keeps shipping the TS untouched (R4), so the
  * Rust distribution is staged apart:
  *
- *   <out>/navori/                 `navori`: JS bins, postinstall, `optionalDependencies` on the four
+ *   <out>/navori/                 `@navori-x/cli`: JS bins `navx*`, postinstall, `optionalDependencies` on the four
  *                                 platform packages and `legacy/`, the last TS release verified
  *                                 against its pinned `integrity` (`packaging/legacy.json`)
- *   <out>/navori-<os>-<cpu>/      `navori-<os>-<cpu>`: the binary as `bin/navori`, with `os`/`cpu`
+ *   <out>/navori-<os>-<cpu>/      `@navori-x/cli-<os>-<cpu>`: the binary as `bin/navx`, with `os`/`cpu`
  *
  *   node scripts/js/dist-assemble.mjs --out <dir> --binary linux-x64=<path> [--binary ...]
  *                                     [--legacy-tarball <tgz>] [--legacy-pin <json>] [--pack]
@@ -60,11 +60,14 @@ const PACKAGING = join(REPO_ROOT, "packaging");
 /** The binary platforms (R21), named as `process.platform`-`process.arch`. */
 export const PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"];
 
-/** The npm name of a platform package (D51; Plan B of Q24: unscoped, no `navori` org). */
-export const platformPackage = (platform) => `navori-${platform}`;
+/** The published package of the fork. The frozen TS keeps its own `navori` name internally. */
+export const MAIN_PACKAGE = "@navori-x/cli";
 
-/** The only place the legacy package's name lives (Plan B of Q24). */
-export const LEGACY_PACKAGE = "navori-legacy";
+/** The npm name of a platform package. */
+export const platformPackage = (platform) => `@navori-x/cli-${platform}`;
+
+/** The only place the legacy package's name lives. */
+export const LEGACY_PACKAGE = "@navori-x/legacy";
 
 /** The entry the launcher and `delegate.rs` run (`<pkg>/legacy/dist/index.js`), onto the real one. */
 export const LEGACY_SHIM = `#!/usr/bin/env node
@@ -156,7 +159,7 @@ export function fetchLegacy(pin, dir) {
 }
 
 /**
- * The legacy package's manifest: no scripts, a `navori-legacy` bin onto the nested TS, and the TS
+ * The legacy package's manifest: no scripts, a `navx-legacy` bin onto the nested TS, and the TS
  * package's engines.
  * @param {string} version
  * @param {Record<string, unknown>} ts the `packages/cli/package.json` it inherits metadata from
@@ -165,12 +168,12 @@ export function legacyManifest(version, ts) {
   return {
     name: LEGACY_PACKAGE,
     version,
-    description: "The frozen TypeScript navori CLI that the native navori package delegates to.",
+    description: "The frozen TypeScript navori CLI that the native navx package delegates to.",
     license: ts.license,
     repository: ts.repository,
     homepage: ts.homepage,
     type: "module",
-    bin: { "navori-legacy": "navori/dist/index.js" },
+    bin: { "navx-legacy": "navori/dist/index.js" },
     files: ["navori"],
     engines: ts.engines,
   };
@@ -424,21 +427,27 @@ function legacyCommand(argv) {
 }
 
 /**
- * The `navori` manifest: the TS package's metadata, both bins, the postinstall and the four
- * platform packages as optional dependencies at the same version.
+ * The `@navori-x/cli` manifest: the TS package's metadata, the `navx*` bins, the postinstall and
+ * the four platform packages as optional dependencies at the same version. `navori-rust` stays as
+ * an internal alias because the rendered hook prologue looks it up.
  * @param {string} version
  * @param {Record<string, unknown>} ts the `packages/cli/package.json` it inherits metadata from
  */
 export function mainManifest(version, ts) {
   return {
-    name: "navori",
+    name: MAIN_PACKAGE,
     version,
     description: ts.description,
     license: ts.license,
     repository: ts.repository,
     homepage: ts.homepage,
     keywords: ts.keywords,
-    bin: { navori: "bin/navori", "navori-native-hook": "bin/navori-native-hook", "navori-rust": "bin/navori-rust" },
+    bin: {
+      navx: "bin/navx",
+      "navx-native-hook": "bin/navx-native-hook",
+      "navx-rust": "bin/navx-rust",
+      "navori-rust": "bin/navori-rust",
+    },
     files: ["bin", "lib", "postinstall.js", "legacy", "README.md"],
     scripts: { postinstall: "node postinstall.js" },
     optionalDependencies: Object.fromEntries(PLATFORMS.map((p) => [platformPackage(p), version])),
@@ -452,7 +461,7 @@ export function platformManifest(platform, version, ts) {
   return {
     name: platformPackage(platform),
     version,
-    description: `The navori binary for ${platform}.`,
+    description: `The navx binary for ${platform}.`,
     license: ts.license,
     repository: ts.repository,
     os: [os],
@@ -475,7 +484,9 @@ export function assemble({ out, binaries, legacyTarball, pin, version = workspac
   rmSync(main, { recursive: true, force: true });
   mkdirSync(main, { recursive: true });
   cpSync(join(PACKAGING, "npm"), main, { recursive: true });
-  for (const bin of ["navori", "navori-native-hook", "navori-rust"]) chmodSync(join(main, "bin", bin), 0o755);
+  for (const bin of ["navx", "navx-native-hook", "navx-rust", "navori-rust"]) {
+    chmodSync(join(main, "bin", bin), 0o755);
+  }
   copyFileSync(join(REPO_ROOT, "packages", "cli", "README.md"), join(main, "README.md"));
   unpackLegacy(legacyTarball, pin, join(main, "legacy"), join(REPO_ROOT, "crates", "ported.json"), ts.version);
   writeFileSync(join(main, "package.json"), `${JSON.stringify(mainManifest(version, ts), null, 2)}\n`);
@@ -486,8 +497,8 @@ export function assemble({ out, binaries, legacyTarball, pin, version = workspac
     const dir = join(out, `navori-${platform}`);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(dir, "bin"), { recursive: true });
-    copyFileSync(binary, join(dir, "bin", "navori"));
-    chmodSync(join(dir, "bin", "navori"), 0o755);
+    copyFileSync(binary, join(dir, "bin", "navx"));
+    chmodSync(join(dir, "bin", "navx"), 0o755);
     writeFileSync(join(dir, "package.json"), `${JSON.stringify(platformManifest(platform, version, ts), null, 2)}\n`);
     platforms[platform] = dir;
   }
