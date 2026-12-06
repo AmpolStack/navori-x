@@ -493,7 +493,7 @@ fn native_wiring_matches_the_engine_after_targeted_edits() -> Result<(), String>
         ".claude/hooks/guard-destructive.sh",
         ".claude/hooks/subagent-no-background.sh",
     ];
-    let root = BASE.join("native");
+    let root = BASE.join("native-wiring");
     for target in targets {
         for kind in 0..6 {
             let _ = std::fs::remove_dir_all(&root);
