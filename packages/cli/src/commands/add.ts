@@ -351,8 +351,9 @@ export const addCommand = defineCommand({
       }
 
       const availableTargets = skillTargetEngines();
-      const selectedTargets = args.engine
-        ? String(args.engine)
+      const targetSpec = (args.target ?? args.engine) as string | undefined;
+      const selectedTargets = targetSpec
+        ? targetSpec
             .split(",")
             .map((target) => target.trim())
             .filter((target) => target.length > 0)
