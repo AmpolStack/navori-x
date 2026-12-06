@@ -122,10 +122,13 @@
 
 ## Fase 2 — `npx-skills` y `skillGroups`
 
-- [ ] **T2.1 Plugin `npx-skills`**
-  - `packages/plugins/npx-skills/{plugin.json,package.json}`.
-  - `externalTool`: `npx`, Node `>= 22.20`, instalación documentada.
-  - Criterio: `navx add npx-skills` registra el plugin y avisa si falta Node.
+- [x] **T2.1 Plugin `npx-skills`** (`b6660a5e`)
+  - `packages/plugins/npx-skills/{plugin.json,package.json,README.md}`.
+  - `externalTool`: `npx`, Node `>= 22.20` en `engines` y en la documentación; instalación por
+    plataforma + `installDocs`.
+  - Registro en `KNOWN_PLUGINS` (TS y Rust), `features.plugins: 6` y tabla de plugins del README.
+  - Criterio: `add.test.ts` verifica que `navx add npx-skills` registra el plugin y avisa si `npx`
+    falta. Validado con la suite completa (843/0) y `test:assets` (4337 + 12).
   - Commit: `feat(plugins): añadir el plugin npx-skills`
 
 - [ ] **T2.2 Schema `skillGroups`**

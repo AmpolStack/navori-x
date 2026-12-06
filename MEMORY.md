@@ -75,6 +75,8 @@ Validado sobre `feat/navx` en `d2054617`.
 - `bun run typecheck`, `bun run check:scoped` y `bun run check:env` (Windows y Linux): OK.
 - `crates/ported.json` admite `opencode` en `render`; el oráculo TS↔Rust lo excluye del render y lo
   cubre con el golden Rust-only.
+- Tras T2.1 (`32387750`): `cargo test --workspace --locked` 843 passed / 0 failed, `test:assets`
+  4337 + 12 passed, `cargo fmt`/`clippy` y `check:fast` OK.
 
 ## Arquitectura 0.13 (mapa real)
 
@@ -103,14 +105,14 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
 - [x] Fase 1: engine OpenCode — T1.1–T1.6 completos (`96c9d78b`, `012eeefd`, `13970142`, `260fad8d`, `8bec512a`, `b3ab80d6`).
-- [ ] Fase 2: `npx-skills` + `skillGroups`.
+- [ ] Fase 2: `npx-skills` + `skillGroups` — T2.1 hecho (`b6660a5e`); sigue T2.2.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-Fase 2, T2.1: plugin `npx-skills` (`packages/plugins/npx-skills/`) con `npx` como `externalTool`,
-Node `>= 22.20` e instalación documentada.
+T2.2: schema `skillGroups` compatible con configs antiguas (`packages/cli/src/lib/config/schema.ts`
+y `crates/navori-core/src/config.rs`).
 
 ## OpenCode (Fase 1)
 
@@ -138,6 +140,13 @@ Node `>= 22.20` e instalación documentada.
   orchestrator, implementer, skill y comando; `FORK.md` documenta la exclusión del render TS↔Rust.
   `0a471222` alinea `ENGINE_OUTPUTS` de TS con `.opencode/**` para el oráculo de inventarios.
 - **Fase 1 completa.** Siguiente: T2.1 (`npx-skills`).
+
+## Plugins (Fase 2)
+
+- **T2.1** (`b6660a5e`): `packages/plugins/npx-skills/` declara `externalTool.checkBinary=npx`,
+  `engines.node >=22.20`, instalación por plataforma + `installDocs`; registrado en
+  `KNOWN_PLUGINS` TS/Rust y en la tabla de plugins. `add.test.ts` cubre registro + warning sin `npx`.
+- **Pendiente:** T2.2 schema `skillGroups`.
 
 ## Invariantes
 
