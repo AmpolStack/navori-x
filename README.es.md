@@ -1,26 +1,33 @@
 > [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
+> **Fork de [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness).** El proyecto
+> original, su diseño y el harness `navori` son de Ulises y sus contribuidores. Este fork conserva
+> esa base y añade los engines, el empaquetado y la memoria que se listan en el README en inglés.
+
 <div align="center">
 
-# navori
+# navori-x
 
-**Multi-agent harness + SDD scaffolder for Claude Code (and other AI engines).**
+**Un fork de `navori` — multi-agent harness + SDD scaffolder para Claude Code y otros engines.**
 
-[![npm](https://img.shields.io/npm/v/navori?color=8b5cf6)](https://www.npmjs.com/package/navori)
-[![CI](https://github.com/UlisesCm/navori-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/UlisesCm/navori-harness/actions/workflows/ci.yml)
-[![node](https://img.shields.io/node/v/navori)](https://nodejs.org)
-[![license](https://img.shields.io/npm/l/navori?color=8b5cf6)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/@navori-x/cli?color=8b5cf6)](https://www.npmjs.com/package/@navori-x/cli)
+[![release](https://img.shields.io/github/v/release/AmpolStack/navori-x?include_prereleases&color=8b5cf6)](https://github.com/AmpolStack/navori-x/releases)
+[![node](https://img.shields.io/node/v/@navori-x/cli)](https://nodejs.org)
+[![license](https://img.shields.io/npm/l/@navori-x/cli?color=8b5cf6)](./LICENSE)
 
 </div>
 
-`navori` lleva tu setup de Claude Code —agentes, skills, hooks, `CLAUDE.md`, `AGENTS.md`— a cualquier repo con **un comando**, y lo mantiene al día sin pisar tu customización local ni sobrescribir lo que ya tenías.
+`navori-x` lleva tu setup de Claude Code —agentes, skills, hooks, `CLAUDE.md`, `AGENTS.md`— a cualquier repo con **un comando**, y lo mantiene al día sin pisar tu customización local ni sobrescribir lo que ya tenías. El comando es **`navx`**; el paquete es [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli).
+
+> Los ejemplos de abajo que dicen `navori ...` son `navx ...` en este fork.
 
 ```bash
-npx navori init           # wizard con detección de stack
+npm i -g @navori-x/cli
+navx init                 # wizard con detección de stack
 # o, sin preguntas — harness completo sin instalar nada externo:
-npx navori init --recommended
+navx init --recommended
 # o, + proveedores externos (tgrep, acli) y política estricta:
-npx navori init --full
+navx init --full
 ```
 
 `--recommended` deja el harness completo funcionando con software que ya tienes (engram

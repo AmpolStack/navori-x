@@ -1,31 +1,53 @@
 > [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
+> **Fork of [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness).** The original
+> project, its design, and the `navori` harness are by Ulises and its contributors. This fork keeps
+> that foundation and adds the engines, packaging, and memory features listed below.
+
 <div align="center">
 
-# navori
+# navori-x
 
-**Multi-agent harness and SDD scaffolder for Claude Code and other AI engines.**
+**A fork of `navori` — multi-agent harness and SDD scaffolder for Claude Code and other AI engines.**
 
-[![npm](https://img.shields.io/npm/v/navori?color=8b5cf6)](https://www.npmjs.com/package/navori)
-[![CI](https://github.com/UlisesCm/navori-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/UlisesCm/navori-harness/actions/workflows/ci.yml)
-[![node](https://img.shields.io/node/v/navori)](https://nodejs.org)
-[![license](https://img.shields.io/npm/l/navori?color=8b5cf6)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/@navori-x/cli?color=8b5cf6)](https://www.npmjs.com/package/@navori-x/cli)
+[![release](https://img.shields.io/github/v/release/AmpolStack/navori-x?include_prereleases&color=8b5cf6)](https://github.com/AmpolStack/navori-x/releases)
+[![node](https://img.shields.io/node/v/@navori-x/cli)](https://nodejs.org)
+[![license](https://img.shields.io/npm/l/@navori-x/cli?color=8b5cf6)](./LICENSE)
 
 </div>
 
-`navori` brings your Claude Code setup—agents, skills, hooks, `CLAUDE.md`, and `AGENTS.md`—to any repository with a **single command**. It keeps that setup up to date without overwriting your local customizations or existing work.
+`navori-x` brings your Claude Code setup—agents, skills, hooks, `CLAUDE.md`, and `AGENTS.md`—to any repository with a **single command**. It keeps that setup up to date without overwriting your local customizations or existing work. The command is **`navx`**; the package is [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli).
 
 ```bash
-npx navori init           # wizard con detección de stack
-# o, sin preguntas — harness completo sin instalar nada externo:
-npx navori init --recommended
-# o, + proveedores externos (tgrep, acli) y política estricta:
-npx navori init --full
+npm i -g @navori-x/cli
+navx init                 # wizard with stack detection
+# or, no questions — the complete harness without external installs:
+navx init --recommended
+# or, + external providers (tgrep, acli) and a strict policy:
+navx init --full
 ```
 
 `--recommended` runs the complete harness with software you already have (Engram is always active; `+gh` is enabled when the repository has a GitHub remote) and never installs anything. `--full` adds external providers (you must install their binaries; CodeGraph is opt-in), a strict policy (`posture`/`reviewRigor`/`testsForNewCode`), a required monorepo scan, and a required pre-commit hook.
 
-> 📦 npm: [`navori`](https://www.npmjs.com/package/navori) · 📖 Full CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
+> 📦 npm: [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 🧬 original: [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) · 📖 CLI reference: [`packages/cli/README.md`](./packages/cli/README.md)
+
+> **Command name:** examples below that say `navori ...` are `navx ...` in this fork. The frozen
+> TypeScript CLI keeps the internal `navori` name, so it still recognizes its own version and
+> hand-off files.
+
+## What this fork adds
+
+| Area | Addition |
+|---|---|
+| Engines | Native Rust adapters for **OpenCode** (`.opencode/`), **Grok Build** (`.grok/`), and **Google Antigravity** (`.agents/`), alongside the original Claude/Codex/Pi/prose targets. |
+| External skills | `skillGroups` in `navori.config.json` and `navx add group:<id>` materialize skills from a pinned Git repository. |
+| Plugin | `npx-skills` registers the external `npx` tool and its install docs. |
+| Memory | An ephemeral journal at `.navori/state/memory/journal.md` plus `navx memory promote` (dry run by default, `--apply --yes` to write to Engram). |
+| Distribution | `@navori-x/cli` with the `navx`, `navx-native-hook`, and `navx-rust` bins; platform packages `@navori-x/cli-<os>-<cpu>`; frozen TypeScript as `@navori-x/legacy`. |
+| Render | The new engines are Rust-first (`crates/navori-core/src/render/`) and covered by Rust-only goldens; the upstream TS↔Rust oracle and managed-block/commit logic are unchanged. |
+
+See [`docs/grok.md`](./docs/grok.md), [`docs/antigravity.md`](./docs/antigravity.md), and [`docs/memory-governance.md`](./docs/memory-governance.md) for the fork-specific formats and limits.
 
 ---
 
@@ -56,7 +78,7 @@ Core  →  Preset  →  Workspace  →  Project config  →  Engine adapters
 - **Library skills** — modular skills that work across presets and are injected through dependency detection. A repository gets `socketio`, `mongoose`, `redux-toolkit`, `formik`, `zod`, and similar skills when it has the matching dependency, regardless of its preset.
 - **Workspace** — inheritable defaults and cross-repository tickets for changes that span repositories.
 - **Project config** — your overrides in `navori.config.json`.
-- **Engine adapters** — Claude Code (`.claude/`) and Codex, frozen (`AGENTS.md`, `.agents/skills`, `.codex/agents`, hooks, and MCP), plus universal `AGENTS.md`, Cursor, and Copilot. Pi is opt-in (`.pi/` with an extension and agents, and skills in `.agents/skills`); its minimum version is 1.1.0 and its tested version is 1.4.0, and it requires Node.js >= 22.19. See [docs/pi.md](./docs/pi.md) for the matrix and limits.
+- **Engine adapters** — Claude Code (`.claude/`) and Codex, frozen (`AGENTS.md`, `.agents/skills`, `.codex/agents`, hooks, and MCP), plus universal `AGENTS.md`, Cursor, and Copilot. Pi is opt-in (`.pi/` with an extension and agents, and skills in `.agents/skills`); its minimum version is 1.1.0 and its tested version is 1.4.0, and it requires Node.js >= 22.19. See [docs/pi.md](./docs/pi.md) for the matrix and limits. This fork adds **OpenCode** (`.opencode/` with agents, skills, and commands), **Grok Build** (`.grok/` with rules, skills, and agents), and **Google Antigravity** (`.agents/` with rules, skills, and MCP).
 
 Codex is **frozen**: the engine stays in the CLI as opt-in, unchanged and with no new features, and its parity of guarantees is no longer maintained. For Claude alongside Codex and other tools, use `["claude", "agents-md"]`; no additional `codexMode` setting is needed. The last parity mapping is in [`docs/native-overlap.md`](./docs/native-overlap.md).
 
@@ -95,6 +117,8 @@ With `harness.planTiers: true`, a `PreToolUse` hook (`navori plan gate`) denies 
 | `registry` | Global registry of your Navori repositories (`ls` / `scan <dir>` / `add` / `remove` / `prune`). `init` and `refresh` register repositories automatically; `scan` adds existing ones. |
 | `sync` | Refreshes all configured engines with conflict resolution and backups. |
 | `add` / `remove` / `configure` | Enables a plugin / disables it and cleans up its blocks and scripts / adjusts a config section without re-init. `configure migrate` renames retired keys that prevent the config from loading (`--all` applies to the whole registry). |
+| `add group:<id>` | Materializes the `skillGroups` entry from its pinned Git source into the configured engine's skill root. |
+| `memory promote` | Lists the ephemeral memory journal; `--apply --yes` promotes each candidate to Engram. Never runs from a hook. |
 | `doctor` / `status` / `audit` | Audits config and drift, and reports external tool versions (informational; does not affect `--strict`) / quick snapshot / measures how the harness was used in your sessions (results, availability windows, snapshot comparison). |
 | `sync` (per file) | In addition to blocks, offers interactive per-file replacement for unmarked files (`--accept-new-files` accepts them all at once). |
 | `spec <classify\|check>` | Classifies a spec as a PR or delivery PR (`classify`) and validates its `tasks.md` (`check`): milestones, criteria, coverage, and vertical deliveries. |
@@ -148,26 +172,26 @@ Navori installs a baseline; what makes it valuable in **your** repository is the
 ## Monorepo structure
 
 ```
-navori-harness/
+navori-x/
 ├─ crates/
-│  ├─ navori-cli/     # the `navori-rust` binary (published as `navori`)
+│  ├─ navori-cli/     # the `navori-rust`/`navx` binary (published as `@navori-x/cli`)
 │  ├─ navori-core/    # render, config, manifest and embedded assets
 │  ├─ navori-hooks/   # native hooks (source of their signed implementation)
 │  ├─ ported.json     # what runs natively, and each hook's mode (shadow / active)
 │  └─ ported-history.jsonl  # append-only port/activate history
 ├─ packaging/
-│  ├─ npm/            # JS bins, launcher and postinstall of the `navori` package
-│  └─ legacy.json     # pin of the frozen TS (`navori-legacy`)
+│  ├─ npm/            # JS bins, launcher and postinstall of `@navori-x/cli`
+│  └─ legacy.json     # pin of the frozen TS (`@navori-x/legacy`)
 ├─ packages/
 │  ├─ cli/            # the frozen TypeScript CLI (delegation and platforms without a binary)
 │  ├─ core/           # @navori/core — managed assets (agents, skills, presets, hooks)
-│  └─ plugins/        # acli · codegraph · engram · gh · tgrep
+│  └─ plugins/        # acli · codegraph · engram · gh · npx-skills · tgrep
 ├─ apps/
 │  └─ website/        # landing + docs (Astro, deploy a GitHub Pages)
 └─ package.json      # workspaces + trustedDependencies (bun)
 ```
 
-`@navori/core` and the plugins are **bundled at build time** (they are not published separately): a single `npm i -g navori` includes everything.
+`@navori/core` and the plugins are **bundled at build time** (they are not published separately): a single `npm i -g @navori-x/cli` includes everything. The new engine adapters live in [crates/navori-core/src/render](./crates/navori-core/src/render) and have Rust-only goldens under [crates/navori-oracle-tests](./crates/navori-oracle-tests).
 
 ## Development
 
@@ -196,6 +220,16 @@ The Rust toolchain is pinned in `rust-toolchain.toml` (1.99.1, with the four rel
 **Quality gate**: run `bun check` from the repository root. It aliases `qualityGate.full` in `navori.config.json`, the **only place** where the gate is defined. The managed blocks in `CLAUDE.md` and the command run by `publisher` come from there. Do not copy it into another file: a second copy will drift.
 
 → How to contribute, what triggers mirror re-rendering, and the PR rules: [`CONTRIBUTING.md`](./CONTRIBUTING.md). What is and is not accepted: [`docs/DIRECTION.md`](./docs/DIRECTION.md) and [`docs/EXTENDING.md`](./docs/EXTENDING.md).
+
+## Fork releases
+
+This fork publishes as `@navori-x/cli` and keeps the upstream release model for reference. The first
+public build is `v0.13.0-navx.1` on [GitHub Releases](https://github.com/AmpolStack/navori-x/releases),
+with the npm packages [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli),
+[`@navori-x/cli-linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64), and
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) at `0.13.0`. The instructions
+below describe the upstream flow; `packaging/legacy.json` in this fork pins the frozen TypeScript
+tarball built from this repository.
 
 ## Releases
 
@@ -242,6 +276,10 @@ Releases are manual and must follow **this order**. The flow is `dev` → `main`
 The website footer prints the version by importing the CLI's `package.json` (`apps/website/src/components/Footer.astro`), and `deploy-website.yml` watches that file in its `paths` filter, so the version bump in step 2 redeploys the site. **If the site displays an old version, check that filter first**: until 0.8.4 it did not include the CLI manifest, and the site fell two releases behind, showing `v0.8.2` while 0.8.4 was already on npm.
 
 ## Credits and inspiration
+
+**Upstream:** [`navori-harness`](https://github.com/UlisesCm/navori-harness) by **Ulises** and its
+contributors. This fork would not exist without that work; the original project, its design, and
+the `navori` name belong to them.
 
 Navori did not emerge in a vacuum. These projects inspired it; credit for each belongs to its creators:
 
