@@ -428,6 +428,15 @@ export const ENGINE_OUTPUTS: EngineOutputs[] = [
     markers: [{ kind: "file", path: ".github/copilot-instructions.md", style: "html" }],
     textDirs: [],
   },
+  {
+    engine: "opencode",
+    markers: [
+      { kind: "flat", dir: ".opencode/agents", ext: ".md", style: "html" },
+      { kind: "recursive", dir: ".opencode/skills", ext: ".md", style: "html" },
+      { kind: "flat", dir: ".opencode/commands", ext: ".md", style: "html" },
+    ],
+    textDirs: [".opencode"],
+  },
 ];
 
 /**
