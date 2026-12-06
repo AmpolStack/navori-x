@@ -1375,6 +1375,10 @@ interface AddCmdStrings {
   retiredPlugin: (id: string, removedIn: string) => string;
   alreadyEnabled: (id: string) => string;
   added: (id: string, path: string) => string;
+  groupMissing: (id: string, known: string) => string;
+  groupEngineUnknown: (engine: string, known: string) => string;
+  groupMaterialized: (id: string, ref: string, files: string) => string;
+  groupFailed: (message: string) => string;
   renderCrashed: string;
   renderFailedConfig: string;
   externalAlreadyInstalled: (name: string) => string;
@@ -2595,6 +2599,13 @@ const CMD_ES: CmdStrings = {
       `'${id}' se retiró de navori (${removedIn}); corre la herramienta en local desde tus propios scripts.`,
     alreadyEnabled: (id) => `'${id}' ya está habilitado en este config`,
     added: (id, path) => `Agregué '${id}' a ${path}`,
+    groupMissing: (id, known) =>
+      `El grupo de skills '${id}' no está declarado en skillGroups. Declarados: ${known}`,
+    groupEngineUnknown: (engine, known) =>
+      `Engine desconocido '${engine}' para el grupo de skills. Válidos: ${known}`,
+    groupMaterialized: (id, ref, files) =>
+      `Grupo '${id}' materializado en ${ref}: ${files} archivo(s) en .agents/skills/`,
+    groupFailed: (message) => `Falló el grupo de skills: ${message}`,
     renderCrashed:
       "El render falló tras registrar el plugin — quedó habilitado en el config. Corre 'navori render --apply'.",
     renderFailedConfig: "El plugin quedó habilitado en el config pero el render falló.",
@@ -4016,6 +4027,13 @@ const CMD_EN: CmdStrings = {
       `'${id}' was retired from navori (${removedIn}); run the tool locally from your own scripts.`,
     alreadyEnabled: (id) => `'${id}' is already enabled in this config`,
     added: (id, path) => `Added '${id}' to ${path}`,
+    groupMissing: (id, known) =>
+      `Skill group '${id}' is not declared in skillGroups. Declared: ${known}`,
+    groupEngineUnknown: (engine, known) =>
+      `Unknown engine '${engine}' for the skill group. Valid: ${known}`,
+    groupMaterialized: (id, ref, files) =>
+      `Group '${id}' materialized at ${ref}: ${files} file(s) under .agents/skills/`,
+    groupFailed: (message) => `Skill group failed: ${message}`,
     renderCrashed:
       "Render failed after registering the plugin — it was left enabled in the config. Run 'navori render --apply'.",
     renderFailedConfig: "The plugin was left enabled in the config but the render failed.",

@@ -24,6 +24,8 @@ import { InstallError } from "../lib/primitives/errors.ts";
 import { detectProject } from "../lib/diagnose/detect.ts";
 import { brand, dim, accent, color, sym } from "../lib/primitives/style.ts";
 import { tc, resolveLang, DEFAULT_LANG, type Lang } from "../lib/i18n.ts";
+import { ENGINES } from "../lib/config/schema.ts";
+import { materializeSkillGroup, SkillGroupError } from "../lib/skills/groups.ts";
 
 /** Resolve the repo's locale for human output; DEFAULT_LANG when no config yet. */
 function langFor(configPath: string): Lang {
@@ -235,7 +237,8 @@ export const addCommand = defineCommand({
   args: {
     plugin: {
       type: "positional",
-      description: "Plugin id to add (e.g. engram). Omit with --suggest.",
+      description:
+        "Plugin id to add (e.g. engram) or a skill group (group:backend). Omit with --suggest.",
       required: false,
     },
     suggest: {
@@ -253,6 +256,10 @@ export const addCommand = defineCommand({
     "skip-install": {
       type: "boolean",
       description: "Do not install external tool (register plugin only)",
+    },
+    engine: {
+      type: "string",
+      description: "Engine whose render conditions apply to a skill group (default: opencode)",
     },
   },
   async run({ args }) {
@@ -289,6 +296,38 @@ export const addCommand = defineCommand({
 
     // Validated above: without --suggest a missing plugin already exited.
     const pluginId = args.plugin as string;
+
+    if (pluginId.startsWith("group:")) {
+      const groupId = pluginId.slice("group:".length);
+      const config = readConfig(configPath);
+      const groups = config.skillGroups ?? {};
+      const group = groups[groupId];
+      if (!group) {
+        p.cancel(ta.groupMissing(groupId, Object.keys(groups).join(", ") || ta.none));
+        process.exitCode = 1;
+        return;
+      }
+      const engine = (args.engine as string | undefined) ?? "opencode";
+      if (!(ENGINES as readonly string[]).includes(engine)) {
+        p.cancel(ta.groupEngineUnknown(engine, ENGINES.join(", ")));
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const result = materializeSkillGroup(cwd, groupId, group, config, engine);
+        if (result.ref !== group.ref) {
+          config.skillGroups = { ...groups, [groupId]: { ...group, ref: result.ref } };
+          writeConfig(configPath, config);
+        }
+        p.log.success(ta.groupMaterialized(groupId, result.ref, String(result.written.length)));
+        p.outro(ta.done);
+        return;
+      } catch (error) {
+        p.cancel(ta.groupFailed(error instanceof SkillGroupError ? error.message : String(error)));
+        process.exitCode = 1;
+        return;
+      }
+    }
 
     let plugin;
     try {

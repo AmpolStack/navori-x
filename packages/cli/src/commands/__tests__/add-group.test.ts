@@ -1,0 +1,88 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { runCommand } from "citty";
+
+import { addCommand } from "../add.ts";
+import { readConfig, writeConfig } from "../../lib/config/config.ts";
+import { localSourceUrl } from "../../lib/skills/groups.ts";
+
+const roots: string[] = [];
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+function scratch(name: string): string {
+  const dir = mkdtempSync(join(tmpdir(), `navori-add-group-${name}-`));
+  roots.push(dir);
+  return dir;
+}
+
+function git(cwd: string, args: string[]): string {
+  const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
+  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function commit(repo: string): string {
+  git(repo, ["add", "-A"]);
+  git(repo, ["-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-qm", "init"]);
+  return git(repo, ["rev-parse", "HEAD"]);
+}
+
+function writeSkill(repo: string, id: string): void {
+  const dir = join(repo, "skills", id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, "SKILL.md"),
+    `---\nname: ${id}\ndescription: ${id} skill\n---\n\n${id} body.\n`,
+  );
+}
+
+describe("add group:<id>", () => {
+  it("materializes the configured group and pins its ref", async () => {
+    const repo = scratch("repo");
+    git(repo, ["init", "-q"]);
+    writeSkill(repo, "api-design");
+    writeSkill(repo, "other");
+    const sha = commit(repo);
+
+    const cwd = scratch("cwd");
+    writeConfig(join(cwd, "navori.config.json"), {
+      name: "demo",
+      preset: "custom",
+      engines: ["claude"],
+      skillGroups: {
+        backend: { source: localSourceUrl(repo), skills: ["api-design"] },
+      },
+    });
+
+    await runCommand(addCommand, {
+      rawArgs: ["group:backend", "--engine", "opencode", "--cwd", cwd],
+    });
+
+    expect(existsSync(join(cwd, ".agents/skills/api-design/SKILL.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".agents/skills/other"))).toBe(false);
+    expect(readConfig(join(cwd, "navori.config.json")).skillGroups?.backend?.ref).toBe(sha);
+    expect(readFileSync(join(cwd, ".agents/skills/api-design/SKILL.md"), "utf8")).toContain(
+      "api-design body.",
+    );
+  });
+
+  it("rejects a group that is not declared", async () => {
+    const cwd = scratch("cwd");
+    writeConfig(join(cwd, "navori.config.json"), {
+      name: "demo",
+      preset: "custom",
+      engines: ["claude"],
+    });
+
+    await runCommand(addCommand, { rawArgs: ["group:missing", "--cwd", cwd] });
+
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+  });
+});
