@@ -50,6 +50,54 @@ const SKILL_TARGET_ROOTS: Readonly<Record<string, string>> = {
 
 const LEGACY_SKILL_ROOT = ".agents/skills";
 
+/** Provider roots scanned for agents; `.agents` is the shared Markdown root. */
+const AGENT_SOURCE_ROOTS = [
+  ".claude/agents",
+  ".opencode/agents",
+  ".grok/agents",
+  ".agents/agents",
+  ".cursor/agents",
+  "agents",
+] as const;
+
+/** Provider roots scanned for commands. */
+const COMMAND_SOURCE_ROOTS = [".claude/commands", ".opencode/commands"] as const;
+
+/** Hook and MCP files only reported by the scanner, never imported yet. */
+const HOOK_SOURCE_ROOTS = [".claude/hooks", ".codex/hooks", ".pi/navori/hooks"] as const;
+const MCP_SOURCE_PATHS = [
+  ".mcp.json",
+  ".agents/mcp_config.json",
+  "opencode.json",
+  ".codex/config.toml",
+] as const;
+
+/** One catalogued source asset. */
+export interface SourceAsset {
+  /** Asset id (folder or file basename). */
+  id: string;
+  /** Path inside the cloned source, for the preview. */
+  path: string;
+  /** Provider root it came from (`""` for the neutral root). */
+  root: string;
+}
+
+/** Everything `navx add source` can discover in a repository. */
+export interface SourceCatalog {
+  /** Pinned commit the catalog was read at. */
+  ref: string;
+  /** Skills selectable for import. */
+  skills: SourceAsset[];
+  /** Agents detected; import lands in T5.3. */
+  agents: SourceAsset[];
+  /** Commands detected; import lands in T5.4. */
+  commands: SourceAsset[];
+  /** Hook directories detected; never imported automatically. */
+  hooks: string[];
+  /** MCP files detected; never imported automatically. */
+  mcp: string[];
+}
+
 /** What a materialization wrote and what it refused to overwrite. */
 export interface MaterializedSkillGroup {
   /** Commit SHA the group was resolved at; the caller persists it as `ref`. */
@@ -174,6 +222,127 @@ function locateSkill(root: string, id: string): string | null {
 function skillRoot(target: string | undefined): string {
   if (target === undefined) return LEGACY_SKILL_ROOT;
   return SKILL_TARGET_ROOTS[target] ?? LEGACY_SKILL_ROOT;
+}
+
+/** The engines with an explicit skill root (used by `add source` for target choices). */
+export function skillTargetEngines(): string[] {
+  return Object.keys(SKILL_TARGET_ROOTS);
+}
+
+function dedupeAssets(assets: SourceAsset[]): SourceAsset[] {
+  const seen = new Set<string>();
+  return assets.filter((asset) => {
+    if (seen.has(asset.id)) return false;
+    seen.add(asset.id);
+    return true;
+  });
+}
+
+function scanSkills(root: string): SourceAsset[] {
+  const assets: SourceAsset[] = [];
+  for (const base of SKILL_SOURCE_ROOTS) {
+    const skillsDir = join(root, base, "skills");
+    if (existsSync(skillsDir)) {
+      for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
+        const path = join(skillsDir, entry.name);
+        if (entry.isDirectory() && existsSync(join(path, "SKILL.md"))) {
+          assets.push({
+            id: entry.name,
+            path: `${base}/skills/${entry.name}/SKILL.md`,
+            root: base,
+          });
+        } else if (entry.isFile() && entry.name.endsWith(".md")) {
+          assets.push({
+            id: entry.name.slice(0, -3),
+            path: `${base}/skills/${entry.name}`,
+            root: base,
+          });
+        }
+      }
+    }
+    if (base !== "") {
+      const providerDir = join(root, base);
+      if (existsSync(providerDir)) {
+        for (const entry of readdirSync(providerDir, { withFileTypes: true })) {
+          const path = join(providerDir, entry.name);
+          if (entry.isDirectory() && existsSync(join(path, "SKILL.md"))) {
+            assets.push({ id: entry.name, path: `${base}/${entry.name}/SKILL.md`, root: base });
+          } else if (entry.isFile() && entry.name.endsWith(".md")) {
+            assets.push({ id: entry.name.slice(0, -3), path: `${base}/${entry.name}`, root: base });
+          }
+        }
+      }
+    }
+  }
+  return dedupeAssets(assets);
+}
+
+function scanMarkdownRoot(
+  root: string,
+  bases: readonly string[],
+  nestedName?: string,
+): SourceAsset[] {
+  const assets: SourceAsset[] = [];
+  for (const base of bases) {
+    const dir = join(root, base);
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isFile() && entry.name.endsWith(".md")) {
+        assets.push({ id: entry.name.slice(0, -3), path: `${base}/${entry.name}`, root: base });
+      } else if (
+        entry.isDirectory() &&
+        nestedName !== undefined &&
+        existsSync(join(path, nestedName))
+      ) {
+        assets.push({ id: entry.name, path: `${base}/${entry.name}/${nestedName}`, root: base });
+      }
+    }
+  }
+  return dedupeAssets(assets);
+}
+
+/**
+ * Clone `link` (at `ref` or `HEAD`) and catalogue everything `add source` can show. The clone is
+ * removed before returning; hooks and MCP are listed but never imported by this phase.
+ */
+export function scanSkillSource(link: string, ref?: string): SourceCatalog {
+  const url = skillGroupSourceUrl(link);
+  const work = createTmpDir("navori-source-scan-");
+  const root = join(work, "repo");
+  try {
+    git(["clone", "--quiet", "--depth", "1", url, root]);
+    if (ref) {
+      git(["fetch", "--quiet", "--depth", "1", "origin", ref], root);
+      git(["checkout", "--quiet", "--detach", "FETCH_HEAD"], root);
+    }
+    return {
+      ref: git(["rev-parse", "HEAD"], root),
+      skills: scanSkills(root),
+      agents: scanMarkdownRoot(root, AGENT_SOURCE_ROOTS, "agent.md"),
+      commands: scanMarkdownRoot(root, COMMAND_SOURCE_ROOTS),
+      hooks: HOOK_SOURCE_ROOTS.filter((dir) => existsSync(join(root, dir))),
+      mcp: MCP_SOURCE_PATHS.filter((path) => existsSync(join(root, path))),
+    };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** Stable kebab-case group id for a source URL, used by `navx add source`. */
+export function sourceSlug(link: string): string {
+  const cleaned = link
+    .replace(/^github:/, "")
+    .replace(/\.git$/, "")
+    .replace(/^(?:https?|ssh|file):\/\//, "")
+    .replace(/^git@[^:]+:/, "")
+    .replace(/\/+$/, "");
+  const tail = cleaned.split("/").slice(-2).join("-");
+  const slug = tail
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug.length > 0 ? slug : "source";
 }
 
 /**

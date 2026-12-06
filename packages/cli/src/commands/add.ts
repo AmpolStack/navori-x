@@ -25,7 +25,14 @@ import { detectProject } from "../lib/diagnose/detect.ts";
 import { brand, dim, accent, color, sym } from "../lib/primitives/style.ts";
 import { tc, resolveLang, DEFAULT_LANG, type Lang } from "../lib/i18n.ts";
 import { ENGINES } from "../lib/config/schema.ts";
-import { materializeSkillGroup, SkillGroupError } from "../lib/skills/groups.ts";
+import {
+  materializeSkillGroup,
+  scanSkillSource,
+  skillTargetEngines,
+  sourceSlug,
+  SkillGroupError,
+  type SourceCatalog,
+} from "../lib/skills/groups.ts";
 
 /** Resolve the repo's locale for human output; DEFAULT_LANG when no config yet. */
 function langFor(configPath: string): Lang {
@@ -301,6 +308,118 @@ export const addCommand = defineCommand({
 
     // Validated above: without --suggest a missing plugin already exited.
     const pluginId = args.plugin as string;
+
+    if (pluginId === "source") {
+      const link = args._[1];
+      if (link === undefined || link.trim() === "") {
+        p.cancel(ta.sourceMissingLink);
+        process.exitCode = 1;
+        return;
+      }
+      const config = readConfig(configPath);
+      let catalog: SourceCatalog;
+      try {
+        const spin = p.spinner();
+        spin.start(ta.sourceScanning(link));
+        catalog = scanSkillSource(link);
+        spin.stop(ta.sourceScanned(catalog.ref, String(catalog.skills.length)));
+      } catch (error) {
+        p.cancel(ta.sourceFailed(error instanceof SkillGroupError ? error.message : String(error)));
+        process.exitCode = 1;
+        return;
+      }
+
+      p.log.info(
+        ta.sourceCatalog(
+          String(catalog.skills.length),
+          String(catalog.agents.length),
+          String(catalog.commands.length),
+          String(catalog.hooks.length),
+          String(catalog.mcp.length),
+        ),
+      );
+      if (catalog.agents.length > 0) {
+        p.log.warn(ta.sourceAgentsPending(String(catalog.agents.length)));
+      }
+      if (catalog.commands.length > 0 || catalog.hooks.length > 0 || catalog.mcp.length > 0) {
+        p.log.warn(ta.sourceNotImportedYet);
+      }
+      if (catalog.skills.length === 0) {
+        p.cancel(ta.sourceNoSkills(link));
+        process.exitCode = 1;
+        return;
+      }
+
+      const availableTargets = skillTargetEngines();
+      const selectedTargets = args.engine
+        ? String(args.engine)
+            .split(",")
+            .map((target) => target.trim())
+            .filter((target) => target.length > 0)
+        : config.engines.filter((engine) => availableTargets.includes(engine));
+
+      let skills = catalog.skills.map((skill) => skill.id);
+      let targets = selectedTargets;
+      if (!args.yes) {
+        const chosen = await p.multiselect({
+          message: ta.sourceSelectSkills,
+          options: catalog.skills.map((skill) => ({
+            value: skill.id,
+            label: `${skill.id}${skill.root === "" ? "" : ` (${skill.root})`}`,
+          })),
+          initialValues: skills,
+          required: true,
+        });
+        if (p.isCancel(chosen)) {
+          p.cancel(ta.cancelled);
+          process.exitCode = 1;
+          return;
+        }
+        skills = chosen as string[];
+
+        const chosenTargets = await p.multiselect({
+          message: ta.sourceSelectTargets,
+          options: availableTargets.map((target) => ({ value: target, label: target })),
+          initialValues: targets.length > 0 ? targets : ["opencode"],
+          required: true,
+        });
+        if (p.isCancel(chosenTargets)) {
+          p.cancel(ta.cancelled);
+          process.exitCode = 1;
+          return;
+        }
+        targets = chosenTargets as string[];
+      }
+
+      const groupId = sourceSlug(link);
+      const groups = config.skillGroups ?? {};
+      const group = {
+        source: link,
+        ref: catalog.ref,
+        skills,
+        ...(targets.length > 0 ? { targets } : {}),
+      };
+      const nextConfig = { ...config, skillGroups: { ...groups, [groupId]: group } };
+      writeConfig(configPath, nextConfig);
+
+      try {
+        const result = materializeSkillGroup(
+          cwd,
+          groupId,
+          group,
+          nextConfig,
+          args.engine ?? "opencode",
+          targets.length > 0 ? targets : undefined,
+        );
+        p.log.success(ta.sourceImported(groupId, String(result.written.length)));
+        p.outro(ta.done);
+        return;
+      } catch (error) {
+        p.cancel(ta.groupFailed(error instanceof SkillGroupError ? error.message : String(error)));
+        process.exitCode = 1;
+        return;
+      }
+    }
 
     if (pluginId.startsWith("group:")) {
       const groupId = pluginId.slice("group:".length);

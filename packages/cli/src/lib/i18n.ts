@@ -1379,6 +1379,24 @@ interface AddCmdStrings {
   groupEngineUnknown: (engine: string, known: string) => string;
   groupMaterialized: (id: string, ref: string, files: string) => string;
   groupFailed: (message: string) => string;
+  sourceMissingLink: string;
+  sourceScanning: (link: string) => string;
+  sourceScanned: (ref: string, skills: string) => string;
+  sourceCatalog: (
+    skills: string,
+    agents: string,
+    commands: string,
+    hooks: string,
+    mcp: string,
+  ) => string;
+  sourceAgentsPending: (count: string) => string;
+  sourceNotImportedYet: string;
+  sourceNoSkills: (link: string) => string;
+  sourceSelectSkills: string;
+  sourceSelectTargets: string;
+  sourceImported: (id: string, files: string) => string;
+  sourceFailed: (message: string) => string;
+  cancelled: string;
   renderCrashed: string;
   renderFailedConfig: string;
   externalAlreadyInstalled: (name: string) => string;
@@ -2604,8 +2622,24 @@ const CMD_ES: CmdStrings = {
     groupEngineUnknown: (engine, known) =>
       `Engine desconocido '${engine}' para el grupo de skills. Válidos: ${known}`,
     groupMaterialized: (id, ref, files) =>
-      `Grupo '${id}' materializado en ${ref}: ${files} archivo(s) en .agents/skills/`,
+      `Grupo '${id}' materializado en ${ref}: ${files} archivo(s)`,
     groupFailed: (message) => `Falló el grupo de skills: ${message}`,
+    sourceMissingLink: "Falta el link: usá 'navori add source <link>'",
+    sourceScanning: (link) => `Explorando ${link}...`,
+    sourceScanned: (ref, skills) => `Fuente leída en ${ref}: ${skills} skill(s) encontradas`,
+    sourceCatalog: (skills, agents, commands, hooks, mcp) =>
+      `Catálogo: ${skills} skill(s), ${agents} agente(s), ${commands} comando(s), ${hooks} hook(s), ${mcp} MCP`,
+    sourceAgentsPending: (count) =>
+      `${count} agente(s) detectados; su importación llega en T5.3 y no se escribió nada.`,
+    sourceNotImportedYet:
+      "Comandos, hooks y MCP se listan pero todavía no se importan: quedan para T5.4.",
+    sourceNoSkills: (link) =>
+      `La fuente ${link} no tiene skills importables; probá con agentes/comandos cuando estén soportados.`,
+    sourceSelectSkills: "Skills a importar",
+    sourceSelectTargets: "Roots destino",
+    sourceImported: (id, files) => `Fuente '${id}' registrada e importada: ${files} archivo(s)`,
+    sourceFailed: (message) => `Falló la fuente externa: ${message}`,
+    cancelled: "Cancelado",
     renderCrashed:
       "El render falló tras registrar el plugin — quedó habilitado en el config. Corre 'navori render --apply'.",
     renderFailedConfig: "El plugin quedó habilitado en el config pero el render falló.",
@@ -4031,9 +4065,24 @@ const CMD_EN: CmdStrings = {
       `Skill group '${id}' is not declared in skillGroups. Declared: ${known}`,
     groupEngineUnknown: (engine, known) =>
       `Unknown engine '${engine}' for the skill group. Valid: ${known}`,
-    groupMaterialized: (id, ref, files) =>
-      `Group '${id}' materialized at ${ref}: ${files} file(s) under .agents/skills/`,
+    groupMaterialized: (id, ref, files) => `Group '${id}' materialized at ${ref}: ${files} file(s)`,
     groupFailed: (message) => `Skill group failed: ${message}`,
+    sourceMissingLink: "Missing link: use 'navori add source <link>'",
+    sourceScanning: (link) => `Scanning ${link}...`,
+    sourceScanned: (ref, skills) => `Source read at ${ref}: ${skills} skill(s) found`,
+    sourceCatalog: (skills, agents, commands, hooks, mcp) =>
+      `Catalog: ${skills} skill(s), ${agents} agent(s), ${commands} command(s), ${hooks} hook(s), ${mcp} MCP`,
+    sourceAgentsPending: (count) =>
+      `${count} agent(s) detected; their import lands in T5.3 and nothing was written.`,
+    sourceNotImportedYet:
+      "Commands, hooks and MCP are listed but not imported yet: they land in T5.4.",
+    sourceNoSkills: (link) =>
+      `Source ${link} has no importable skills; try agents/commands once supported.`,
+    sourceSelectSkills: "Skills to import",
+    sourceSelectTargets: "Destination roots",
+    sourceImported: (id, files) => `Source '${id}' registered and imported: ${files} file(s)`,
+    sourceFailed: (message) => `External source failed: ${message}`,
+    cancelled: "Cancelled",
     renderCrashed:
       "Render failed after registering the plugin — it was left enabled in the config. Run 'navori render --apply'.",
     renderFailedConfig: "The plugin was left enabled in the config but the render failed.",

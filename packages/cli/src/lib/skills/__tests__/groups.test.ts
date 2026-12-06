@@ -16,7 +16,9 @@ import { NavoriConfigSchema } from "../../config/schema.ts";
 import {
   localSourceUrl,
   materializeSkillGroup,
+  scanSkillSource,
   skillGroupSourceUrl,
+  sourceSlug,
   SkillGroupError,
   type SkillGroupSpec,
 } from "../groups.ts";
@@ -262,6 +264,36 @@ describe("materializeSkillGroup", () => {
     } catch (error) {
       expect((error as SkillGroupError).code).toBe("invalid-target");
     }
+  });
+
+  it("catalogues provider skills, agents, commands, hooks and MCP without writing", () => {
+    const repo = scratch("catalog-repo");
+    git(repo, ["init", "-q"]);
+    const files: Record<string, string> = {
+      ".opencode/skills/api-design/SKILL.md": "---\nname: api-design\n---\n\nBody.\n",
+      ".claude/agents/reviewer.md": "---\nname: reviewer\n---\n\nReview.\n",
+      ".opencode/commands/plan.md": "---\ndescription: plan\n---\n\nPlan.\n",
+      ".claude/hooks/guard.sh": "#!/bin/sh\n",
+      ".mcp.json": "{}\n",
+    };
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(join(repo, path, ".."), { recursive: true });
+      writeFileSync(join(repo, path), content);
+    }
+    commit(repo, "catalog");
+
+    const catalog = scanSkillSource(localSourceUrl(repo));
+    expect(catalog.skills.map((asset) => asset.id)).toContain("api-design");
+    expect(catalog.agents.map((asset) => asset.id)).toContain("reviewer");
+    expect(catalog.commands.map((asset) => asset.id)).toContain("plan");
+    expect(catalog.hooks).toContain(".claude/hooks");
+    expect(catalog.mcp).toContain(".mcp.json");
+    expect(catalog.ref).toBe(git(repo, ["rev-parse", "HEAD"]));
+  });
+
+  it("builds a stable kebab-case group id from the source", () => {
+    expect(sourceSlug("github:acme/agent-skills")).toBe("acme-agent-skills");
+    expect(sourceSlug("https://github.com/acme/agent-skills.git")).toBe("acme-agent-skills");
   });
 
   it("surfaces a Git failure as a git error", () => {

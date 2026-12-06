@@ -7,7 +7,7 @@ import { runCommand } from "citty";
 
 import { addCommand } from "../add.ts";
 import { readConfig, writeConfig } from "../../lib/config/config.ts";
-import { localSourceUrl } from "../../lib/skills/groups.ts";
+import { localSourceUrl, sourceSlug } from "../../lib/skills/groups.ts";
 
 const roots: string[] = [];
 
@@ -114,5 +114,32 @@ describe("add group:<id>", () => {
       rawArgs: ["group:backend", "--target", "opencode", "--cwd", cwd],
     });
     expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
+  });
+
+  it("explores a source with --yes and imports its skills", async () => {
+    const repo = scratch("source-repo");
+    git(repo, ["init", "-q"]);
+    writeSkill(repo, "api-design");
+    const sha = commit(repo);
+
+    const cwd = scratch("source-cwd");
+    writeConfig(join(cwd, "navori.config.json"), {
+      name: "demo",
+      preset: "custom",
+      engines: ["opencode"],
+    });
+
+    await runCommand(addCommand, {
+      rawArgs: ["source", localSourceUrl(repo), "--yes", "--cwd", cwd],
+    });
+
+    const groupId = sourceSlug(localSourceUrl(repo));
+    expect(existsSync(join(cwd, ".opencode/skills/api-design/SKILL.md"))).toBe(true);
+    expect(readConfig(join(cwd, "navori.config.json")).skillGroups?.[groupId]).toMatchObject({
+      source: localSourceUrl(repo),
+      ref: sha,
+      skills: ["api-design"],
+      targets: ["opencode"],
+    });
   });
 });
