@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, expect, inject } from "vitest";
+import "./vitest.context.ts";
 import { createTempFile } from "./vitest.tempLifecycle.ts";
 import { describeNavoriHomeLeak, snapshotNavoriHome } from "./vitest.homeGuard.ts";
 import { basename, join, relative, resolve } from "node:path";
@@ -7,12 +8,6 @@ import { createRequire, syncBuiltinESMExports } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
-
-declare module "vitest" {
-  export interface ProvidedContext {
-    navoriTempRunRoot: string;
-  }
-}
 
 // #1272 — execFileSync/execSync inherit the parent's stderr by default, so every
 // `git push` / `git clone` a fixture runs leaks "To /var/folders/…" lines into the

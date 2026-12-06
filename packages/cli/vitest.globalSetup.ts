@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import "./vitest.context.ts";
 import { acquireDistLock, releaseOnProcessExit, type DistLockHandle } from "./vitest.distLock.ts";
 import { ensureDist } from "./scripts/ensure-dist.ts";
 import { createTempRun, type TempRun } from "./vitest.tempLifecycle.ts";

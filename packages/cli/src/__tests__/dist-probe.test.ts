@@ -59,7 +59,7 @@ describe("dist-probe", () => {
       expect(probe.installPlan(m, true, tarballs).argv.slice(-2)).toEqual(tarballs);
     }
     expect(probe.installPlan("bun", true, tarballs).manifest).toMatchObject({
-      trustedDependencies: ["navori"],
+      trustedDependencies: ["@navori-x/cli"],
     });
     expect(probe.installPlan("pnpm", true, tarballs).env).toEqual({
       PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS: "true",
