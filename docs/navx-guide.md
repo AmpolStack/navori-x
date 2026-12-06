@@ -257,6 +257,10 @@ skills/<id>.md
 <id>.md
 ```
 
+No busca roots de engine (`.claude/skills`, `.opencode/skills`, `.grok/skills`, `.agents/skills`): el
+repo fuente tiene que exponer el layout neutral de arriba. `--engine` solo cambia las condiciones
+de render del archivo gestionado; no elige el origen ni el destino.
+
 ### Materializar
 
 ```bash
