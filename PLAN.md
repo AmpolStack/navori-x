@@ -72,11 +72,15 @@
   - Criterio: `navx init --engines opencode` valida.
   - Commit: `feat(config): registrar el engine opencode`
 
-- [ ] **T1.2 Plan del engine en Rust**
+- [x] **T1.2 Plan del engine en Rust** (`012eeefd`)
   - Nuevo `crates/navori-core/src/render/opencode.rs`.
-  - Reutilizar `harness_plan`, `managed_file` y `frontmatter`.
+  - Reutiliza `resolve_harness_plan`, `collect_managed` y `frontmatter`.
   - Salidas: `.opencode/skills/<id>/SKILL.md`, `.opencode/agents/<id>.md`, `.opencode/commands/<id>.md`.
-  - Criterio: test unitario del plan sin escribir en disco.
+  - Decisiones: `orchestrator` se planifica como `mode: primary` y el resto como `subagent`;
+    `steps` toma `maxTurns`; `permissions` se deriva de `tools` (edit/shell/subagent/webfetch/
+    websearch); `model` se omite porque `models.*` son alias de Claude. Los comandos se generan
+    solo para las workflow skills y cargan la skill por id.
+  - Criterio: test unitario del plan sin escribir en disco (`MapView` en memoria).
   - Commit: `feat(render): planificar archivos de opencode`
 
 - [ ] **T1.3 Dispatch y reporte**

@@ -91,14 +91,29 @@ Validado sobre `feat/navx` en `d2054617`.
 - [x] T0.4 `MEMORY.md`, `PLAN.md`, `FORK.md`.
 - [x] T0.5 Identidad `navx` (`e9ba60db`).
 - [x] T0.6 Guardia de no-colisión (`d8e634a0`).
-- [ ] Fase 1: engine OpenCode — T1.1 registrado (`96c9d78b`); sigue T1.2.
+- [ ] Fase 1: engine OpenCode — T1.1 (`96c9d78b`) y T1.2 (`012eeefd`) hechos; sigue T1.3.
 - [ ] Fase 2: `npx-skills` + `skillGroups`.
 - [ ] Fase 3: `grok` + `antigravity`.
 - [ ] Fase 4: memoria gobernada.
 
 ## Siguiente tarea
 
-T1.2: plan del engine OpenCode en Rust (`crates/navori-core/src/render/opencode.rs`).
+T1.3: despachar el engine OpenCode y reportar sus archivos (`render/mod.rs`, `render/command.rs`,
+`render/report.rs`). Después, T1.4: condiciones y puerta nativa.
+
+## OpenCode (Fase 1)
+
+- **T1.1** (`96c9d78b`): `opencode` registrado en `ENGINES` TS/Rust, schema del sitio, opciones de
+  `init`/`configure` y tabla de capacidades (`local-skill-discovery` en `advisory`).
+- **T1.2** (`012eeefd`): `crates/navori-core/src/render/opencode.rs` planifica, sin escribir:
+  - `.opencode/agents/<id>.md`: `orchestrator` en `mode: primary`; el resto en `subagent`;
+    `steps` desde `maxTurns`; `permissions` derivadas de `tools`; sin `model` (los alias de
+    `config.models.*` no son `provider/model`).
+  - `.opencode/skills/<id>/SKILL.md`: asset original con managed block.
+  - `.opencode/commands/<id>.md`: solo para workflow skills; el comando carga la skill por id.
+  - Tests unitarios con un `RepoView` en memoria; `cargo test -p navori-core --lib` 257 verdes.
+- **Pendiente:** T1.3 dispatch/reporte, T1.4 condiciones/puerta nativa, T1.5 escritura/drift/backups,
+  T1.6 golden/exclusión del oráculo.
 
 ## Invariantes
 
