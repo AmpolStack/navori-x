@@ -128,7 +128,7 @@ pub const RETIRED_PLUGIN_SUB_BLOCKS: &[(&str, &str, &[RetiredSubBlock])] = &[
 ];
 
 /// Own keys of `KNOWN_PLUGINS`.
-pub const KNOWN_PLUGINS: &[&str] = &["engram", "acli", "gh", "codegraph", "tgrep"];
+pub const KNOWN_PLUGINS: &[&str] = &["engram", "acli", "gh", "codegraph", "tgrep", "npx-skills"];
 
 /// `Object.prototype` members: `KNOWN_PLUGINS[id]` is truthy for these, so the TS takes the
 /// manifest branch and fails with an absolute path Rust does not reproduce.

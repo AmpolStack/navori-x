@@ -178,6 +178,7 @@ The resolution is **local → bundled**: if you have a local preset with the sam
 | `tgrep` | Textual code discovery via indexed CLI | `tgrep` binary |
 | `acli` | Read Jira tickets from the terminal | `acli` |
 | `gh` | GitHub Issues, PRs and workflow runs | `gh` |
+| `npx-skills` | Materialize external agent skills into the repo | `npx` (Node >= 22.20) |
 
 > `codegraph` and `tgrep` were briefly retired on 2026-09-15 and reintroduced on
 > 2026-09-16 (#838) with an integration that lets them work together — see the record in

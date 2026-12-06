@@ -22,7 +22,7 @@
     "multi-agent"
   ],
   "features": {
-    "plugins": 5,
+    "plugins": 6,
     "presets": 13,
     "coreAgents": 8,
     "coreSkills": 18,

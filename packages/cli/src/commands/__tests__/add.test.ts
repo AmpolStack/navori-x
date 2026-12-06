@@ -578,3 +578,18 @@ describe("add --suggest — available external providers (#981)", () => {
     expect(noteText()).toContain("navori add gh");
   });
 });
+
+describe("npx-skills", () => {
+  it("registers the plugin and warns when npx is missing", async () => {
+    hasBinaryMock.mockReturnValue(false);
+    const { loadPlugin } = await import("../../lib/config/plugins.ts");
+    const manifest = loadPlugin("npx-skills").manifest;
+    expect(manifest.externalTool?.checkBinary).toBe("npx");
+
+    await add("npx-skills", "--skip-install");
+
+    const config = readConfig(join(cwd, "navori.config.json"));
+    expect(config.plugins?.["npx-skills"]?.enabled).toBe(true);
+    expect(logWarnMock).toHaveBeenCalledWith(expect.stringContaining("npx"));
+  });
+});

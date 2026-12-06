@@ -377,6 +377,7 @@ export const KNOWN_PLUGINS: Record<string, string> = {
   gh: "@navori/plugin-gh",
   codegraph: "@navori/plugin-codegraph",
   tgrep: "@navori/plugin-tgrep",
+  "npx-skills": "@navori/plugin-npx-skills",
 };
 
 /**

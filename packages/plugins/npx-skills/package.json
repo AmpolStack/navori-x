@@ -1,0 +1,17 @@
+{
+  "name": "@navori/plugin-npx-skills",
+  "version": "0.0.1",
+  "description": "Materializes external agent skills through `npx skills` (Node >= 22.20).",
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./plugin.json": "./plugin.json"
+  },
+  "files": [
+    "plugin.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.20"
+  }
+}

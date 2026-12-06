@@ -1,0 +1,16 @@
+{
+  "id": "npx-skills",
+  "name": "npx skills",
+  "description": "Materializes external agent skills through `npx skills` (Node >= 22.20).",
+  "version": "0.0.1",
+  "externalTool": {
+    "name": "npx skills (Node >= 22.20)",
+    "checkBinary": "npx",
+    "install": {
+      "darwin": "brew install node@22",
+      "linux": "sudo apt-get install -y nodejs npm",
+      "win32": "winget install --id OpenJS.NodeJS.LTS -e"
+    },
+    "installDocs": "https://nodejs.org/en/download"
+  }
+}
