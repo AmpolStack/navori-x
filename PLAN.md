@@ -269,10 +269,16 @@
   - Schema TS/Rust, sitio, `add group`, `add source`, docs y tests alineados.
   - Commit: `refactor(config): renombrar skillGroups a groups`
 
-- [x] **T5.7 Referencia de comandos** (`pendiente`)
+- [x] **T5.7 Referencia de comandos** (`a9b81340`)
   - `docs/commands.md` lista los comandos raíz y sus subcomandos, con origen (`navori` o
     `navx-only`) y flags por comando.
   - Commit: `docs: documentar los comandos de navx`
+
+- [ ] **T5.8 Release 0.13.1** (`pendiente`)
+  - Bump de versión, re-render del espejo, nota de release y publicación npm
+    (`@navori-x/legacy`, `@navori-x/cli-linux-x64`, `@navori-x/cli`).
+  - Tag `v0.13.1-navx.2` y GitHub Release.
+  - Commit: `chore(release): navori v0.13.1`
 
 ---
 

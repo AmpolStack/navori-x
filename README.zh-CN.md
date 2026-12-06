@@ -16,16 +16,32 @@
 `navori` 只需**一条命令**，就能将你的 Claude Code 配置（agents、skills、hooks、`CLAUDE.md` 和 `AGENTS.md`）带到任何代码仓库，并持续更新，同时保留本地自定义内容和已有工作。
 
 ```bash
-npx navori init           # wizard con detección de stack
-# o, sin preguntas — harness completo sin instalar nada externo:
-npx navori init --recommended
-# o, + proveedores externos (tgrep, acli) y política estricta:
-npx navori init --full
+npm i -g @navori-x/cli
+navx init                 # 带技术栈检测的向导
+# 或免交互 —— 完整 harness，不安装外部工具：
+navx init --recommended
+# 或 + 外部 provider（tgrep、acli）与严格策略：
+navx init --full
 ```
 
 `--recommended` 使用你已有的软件运行完整 harness（Engram 始终启用；仓库配置了 GitHub remote 时启用 `+gh`），不会安装任何东西。`--full` 会增加外部 provider（需要你自行安装对应二进制；CodeGraph 仍需选择启用）、严格策略（`posture`/`reviewRigor`/`testsForNewCode`）、必需的 monorepo 扫描，以及必需的 pre-commit hook。
 
-> 📦 npm：[`navori`](https://www.npmjs.com/package/navori) · 📖 CLI 完整参考：[`packages/cli/README.md`](./packages/cli/README.zh-CN.md)
+> 📦 npm：[`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli) · 📖 CLI 完整参考：[`packages/cli/README.md`](./packages/cli/README.zh-CN.md)
+
+---
+
+## 这个 fork 增加了什么
+
+| 领域 | 新增内容 |
+|---|---|
+| 引擎 | 为 **OpenCode**（`.opencode/`）、**Grok Build**（`.grok/`）和 **Google Antigravity**（`.agents/`）提供原生 Rust 适配器，并保留原有的 Claude/Codex/Pi/文档目标。 |
+| 外部来源 | `groups` 与 `navx add group:<id>` / `navx add source <link>` 会按 provider 根目录（`.claude`、`.opencode`、`.grok`、`.agents`）发现资源，可选择 **skills、agents、commands**，并按需启用 **hooks/MCP**，同时固定 `ref`。 |
+| 插件 | `npx-skills` 注册外部 `npx` 工具及其安装文档。 |
+| 记忆 | `.navori/state/memory/journal.md` 中的临时 journal，以及 `navx memory promote`（默认 dry run；`--apply --yes` 才写入 Engram）。 |
+| 发布 | `@navori-x/cli` 提供 `navx`、`navx-native-hook`、`navx-rust` 三个 bin；平台包为 `@navori-x/cli-<os>-<cpu>`；冻结的 TypeScript 为 `@navori-x/legacy`。 |
+| 渲染 | 新引擎采用 Rust-first（`crates/navori-core/src/render/`），由仅 Rust 的 golden 覆盖；TS↔Rust 验证与 managed block/commit 逻辑保持不变。 |
+
+详见 [`docs/grok.md`](./docs/grok.md)、[`docs/antigravity.md`](./docs/antigravity.md) 和 [`docs/memory-governance.md`](./docs/memory-governance.md)。
 
 ---
 
@@ -196,6 +212,16 @@ Rust 工具链固定在 `rust-toolchain.toml` 中（1.99.1，含发布所需的�
 **质量门**：在仓库根目录运行 `bun check`。它是 `navori.config.json` 中 `qualityGate.full` 的别名；该配置是质量门的**唯一来源**。`CLAUDE.md` 中的 managed blocks 和 `publisher` 执行的命令都由此生成。不要复制到其他文件：副本会逐渐与原配置不一致。
 
 → 贡献方式、镜像重新渲染的触发条件和 PR 规则见 [`CONTRIBUTING.md`](./CONTRIBUTING.zh-CN.md)。项目接受与不接受的内容见 [`docs/DIRECTION.md`](./docs/DIRECTION.zh-CN.md) 和 [`docs/EXTENDING.md`](./docs/EXTENDING.zh-CN.md)。
+
+## Fork 发布
+
+本 fork 以 `@navori-x/cli` 发布，并保留 upstream 的发布模型作为参考。当前公开构建为
+`v0.13.1-navx.2`（[GitHub Releases](https://github.com/AmpolStack/navori-x/releases)），
+npm 包为 [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli)、
+[`@navori-x/cli-linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64) 和
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy)，版本 `0.13.1`。
+下面的步骤描述 upstream 流程；`packaging/legacy.json` 固定从本仓库构建的冻结 TypeScript
+tarball。
 
 ## 发布
 

@@ -5,10 +5,11 @@
 - **Última actualización:** 2026-12-06
 - **Base:** `UlisesCm/navori-harness` tag `v0.13.0` (commit `90fe7994`)
 - **Rama de trabajo:** `feat/navx`
-- **Binario:** `navx` · **Paquete:** `navori` (el renombrado a `@navori-x/cli` se difiere a T0.7)
+- **Binario:** `navx` · **Paquete:** `@navori-x/cli`
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 - **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
-- **Release:** `v0.13.0-navx.1` (prerelease) con los tres tarballs.
+- **Release:** `v0.13.1-navx.2` (prerelease); npm `0.13.1` para `@navori-x/cli`,
+  `@navori-x/cli-linux-x64` y `@navori-x/legacy`.
 
 ## Decisiones
 
@@ -174,9 +175,8 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Fase 5 completa. Queda para “el resto”: registrar los hooks importados en cada engine (hoy se
-copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la release que incluya
-`add source` completo.
+Release `0.13.1` publicada con `add source` completo. Queda para "el resto": registrar los hooks
+importados en cada engine (hoy se copian, no se registran) y soportar MCP en Codex/OpenCode/Pi.
 
 ## OpenCode (Fase 1)
 
@@ -326,14 +326,15 @@ copian, no se registran), soportar MCP en Codex/OpenCode/Pi y preparar la releas
 - **T5.6** (`25bf6953`): `skillGroups` se renombra a `groups`; el alias deprecado se migra al
   leer y se reescribe como `groups` al guardar. Schema TS/Rust, sitio, `add group`/`add source`,
   docs y tests alineados.
-- **T5.7** (`pendiente`): `docs/commands.md` documenta los comandos raíz, subcomandos, flags y
+- **T5.7** (`a9b81340`): `docs/commands.md` documenta los comandos raíz, subcomandos, flags y
   origen (`navori` vs `navx-only`); `memory promote` se marca como comando oculto del binario
   nativo.
 - **Decisión:** skills es portable; agentes requiere mapeo de frontmatter por engine y comandos
-  solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan para T5.5 con
+  solo existen en Claude/OpenCode. Hooks y MCP ejecutan código/conexiones: quedan con
   opt-in y allowlist, nunca importación automática.
-- **Release:** `@navori-x/*@0.13.0` se publicó antes de T5.1; el descubrimiento por proveedor y
-  `targets` vive en `feat/navx` y saldrá en la próxima release.
+- **Release 0.13.1:** `@navori-x/*@0.13.1` incluye Fase 5 completa (`add source` con hooks/MCP),
+  `groups` y el arreglo de `memory promote --help`. Se publica `linux-x64`; las otras plataformas
+  quedan declaradas en `optionalDependencies` y caen al legacy.
 
 ## Invariantes
 

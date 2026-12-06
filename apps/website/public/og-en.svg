@@ -65,7 +65,7 @@
      fill="#64748b">
     <text x="0" y="0">28 commands</text><circle cx="154" cy="-6" r="2.5" fill="#a78bfa"/>
     <text x="186" y="0">13 presets</text><circle cx="340" cy="-6" r="2.5" fill="#a78bfa"/>
-    <text x="372" y="0">5 plugins</text><circle cx="526" cy="-6" r="2.5" fill="#a78bfa"/>
+    <text x="372" y="0">6 plugins</text><circle cx="526" cy="-6" r="2.5" fill="#a78bfa"/>
     <text x="558" y="0">6 engines</text>
   </g>
 
@@ -75,5 +75,5 @@
     github.com/UlisesCm/navori-harness
   </text>
   <text x="1124" y="600" text-anchor="end" font-family="ui-monospace, monospace"
-        font-size="18" fill="#64748b">MIT · Node &gt;=22.12 · v0.13.0</text>
+        font-size="18" fill="#64748b">MIT · Node &gt;=22.12 · v0.13.1</text>
 </svg>

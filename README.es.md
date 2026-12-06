@@ -40,6 +40,21 @@ más una política estricta
 
 ---
 
+## Qué añade este fork
+
+| Área | Adición |
+|---|---|
+| Engines | Adaptadores nativos en Rust para **OpenCode** (`.opencode/`), **Grok Build** (`.grok/`) y **Google Antigravity** (`.agents/`), junto a los targets originales Claude/Codex/Pi/prosa. |
+| Fuentes externas | `groups` + `navx add group:<id>` / `navx add source <link>` descubren roots por proveedor (`.claude`, `.opencode`, `.grok`, `.agents`), dejan elegir **skills, agentes, comandos** y habilitan **hooks/MCP** con opt-in, guardando un `ref` pinneado. |
+| Plugin | `npx-skills` registra la herramienta externa `npx` y su documentación de instalación. |
+| Memoria | Un journal efímero en `.navori/state/memory/journal.md` y `navx memory promote` (dry run por defecto, `--apply --yes` para escribir en Engram). |
+| Distribución | `@navori-x/cli` con los bins `navx`, `navx-native-hook` y `navx-rust`; paquetes de plataforma `@navori-x/cli-<os>-<cpu>`; TypeScript congelado como `@navori-x/legacy`. |
+| Render | Los engines nuevos son Rust-first (`crates/navori-core/src/render/`) y se cubren con goldens exclusivos de Rust; el oráculo TS↔Rust y la lógica de managed blocks/commit no cambian. |
+
+Ver [`docs/grok.md`](./docs/grok.md), [`docs/antigravity.md`](./docs/antigravity.md) y [`docs/memory-governance.md`](./docs/memory-governance.md) para los formatos y límites del fork.
+
+---
+
 ## El problema
 
 Cuando armas un buen harness para tu agente (agentes especializados, skills, hooks, quality gates, convenciones de SDD), ese conocimiento vive en `.claude/` y `CLAUDE.md` de **un** repo. Replicarlo a otros es copiar-pegar, y mantenerlos sincronizados cuando algo cambia es manual y se pudre con el tiempo.
@@ -228,6 +243,17 @@ una segunda copia es una copia que se desincroniza.
 → Cómo contribuir, los disparadores del re-render del espejo y las reglas de PR:
 [`CONTRIBUTING.md`](./CONTRIBUTING.es.md). Qué se acepta y qué no:
 [`docs/DIRECTION.md`](./docs/DIRECTION.es.md) y [`docs/EXTENDING.md`](./docs/EXTENDING.es.md).
+
+## Releases del fork
+
+Este fork publica como `@navori-x/cli` y conserva el modelo de release de upstream como
+referencia. El build público vigente es `v0.13.1-navx.2` en
+[GitHub Releases](https://github.com/AmpolStack/navori-x/releases), con los paquetes npm
+[`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli),
+[`@navori-x/cli-linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64) y
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) en `0.13.1`. Las
+instrucciones de abajo describen el flujo de upstream; `packaging/legacy.json` fija el tarball
+del TypeScript congelado construido desde este repositorio.
 
 ## Releases
 

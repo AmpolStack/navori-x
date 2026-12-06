@@ -36,6 +36,18 @@ export const RELEASES: readonly ReleaseEntry[] = [
   {
     minor: "0.13",
     date: "2026-11-26",
+    patches: [
+      {
+        version: "0.13.1",
+        date: "2026-12-06",
+        note: {
+          es: "add source importa hooks y servidores MCP con opt-in explícito (--hooks/--mcp): los hooks se copian al root del mismo engine sin registrarse y MCP se fusiona en .mcp.json o .agents/mcp_config.json. La configuración de fuentes externas pasa a llamarse groups, con skillGroups como alias deprecado que se reescribe al guardar. Además, agents y commands se importan por engine y memory promote sirve su propia ayuda.",
+          en: "add source imports hooks and MCP servers behind explicit opt-in (--hooks/--mcp): hooks are copied to the same engine's root without being registered, and MCP merges into .mcp.json or .agents/mcp_config.json. External source config is now groups, with skillGroups kept as a deprecated alias that is rewritten on save. Agents and commands are imported per engine, and memory promote serves its own help.",
+          "zh-CN":
+            "add source 在显式启用（--hooks/--mcp）后导入钩子与 MCP 服务器：钩子复制到同一 engine 的根目录且不会自动注册，MCP 合并到 .mcp.json 或 .agents/mcp_config.json。外部源配置改名为 groups，skillGroups 作为废弃别名在保存时重写。agents 与 commands 按 engine 导入，memory promote 提供自己的帮助。",
+        },
+      },
+    ],
     headline: {
       es: "navori es un binario nativo",
       en: "navori is a native binary",
