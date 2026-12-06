@@ -480,6 +480,116 @@ fn opencode_apply_is_idempotent_and_backs_up() -> TestResult {
     Ok(())
 }
 
+/// Grok and Antigravity preview their files without writing and apply cleanly (one backup, a
+/// no-op second run, no drift in `doctor`).
+#[test]
+fn grok_and_antigravity_render_natively_and_apply_cleanly() -> TestResult {
+    for (engine, plugins, expected) in [
+        (
+            "grok",
+            "",
+            &[
+                ".grok/rules/navori.md",
+                ".grok/skills/verify-before-done/SKILL.md",
+                ".grok/agents/orchestrator.md",
+            ][..],
+        ),
+        (
+            "antigravity",
+            r#","plugins":{"engram":{"enabled":true}}"#,
+            &[
+                ".agents/rules/navori.md",
+                ".agents/skills/verify-before-done/SKILL.md",
+                ".agents/mcp_config.json",
+            ][..],
+        ),
+    ] {
+        let dir = scratch(&format!("{engine}-native"))?;
+        let repo = dir.join("repo");
+        let home = dir.join("home");
+        let backups = dir.join("backups");
+        for path in [&repo, &home.join(".navori"), &backups] {
+            fs::create_dir_all(path)?;
+        }
+        fs::write(
+            repo.join("navori.config.json"),
+            format!(
+                r#"{{"name":"demo","preset":"custom","engines":["{engine}"],"language":"en","gitignoreHarness":"full"{plugins}}}"#
+            ),
+        )?;
+        fs::write(repo.join(".gitignore"), "node_modules/\n")?;
+        let canonical = fs::canonicalize(&repo)?;
+        fs::write(
+            home.join(".navori/registry.json"),
+            format!(r#"{{"repos":[{{"path":{canonical:?},"name":"demo"}}]}}"#),
+        )?;
+        let run = |args: &[&str]| {
+            Process::new(env!("CARGO_BIN_EXE_navori-rust"))
+                .args(args)
+                .current_dir(&repo)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &home)
+                .env("NAVORI_BACKUP_ROOT", &backups)
+                .env("NAVORI_TS_CLI", dir.join("missing/index.js"))
+                .env("NO_COLOR", "1")
+                .stdin(Stdio::null())
+                .output()
+        };
+
+        let preview = run(&["render", "--json"])?;
+        let stdout = String::from_utf8(preview.stdout)?;
+        assert_eq!(preview.status.code(), Some(0), "{stdout}");
+        for path in expected {
+            assert!(
+                stdout.contains(*path),
+                "{engine} preview misses {path}: {stdout}"
+            );
+        }
+        assert!(
+            !repo.join(".grok").exists() && !repo.join(".agents").exists(),
+            "a preview must not write"
+        );
+
+        let first = run(&["render", "--apply"])?;
+        let stdout = String::from_utf8(first.stdout)?;
+        assert_eq!(first.status.code(), Some(0), "{stdout}");
+        for path in expected {
+            assert!(repo.join(*path).is_file(), "{engine} did not write {path}");
+        }
+        assert!(
+            !snapshot(&backups)?.is_empty(),
+            "the .gitignore is backed up"
+        );
+        let after_first = snapshot(&repo)?;
+        let backups_first = snapshot(&backups)?;
+
+        let second = run(&["render", "--apply"])?;
+        let stdout = String::from_utf8(second.stdout)?;
+        assert_eq!(second.status.code(), Some(0), "{stdout}");
+        assert_eq!(
+            snapshot(&repo)?,
+            after_first,
+            "a second apply writes nothing"
+        );
+        assert_eq!(
+            snapshot(&backups)?,
+            backups_first,
+            "a second apply takes no backup"
+        );
+
+        let doctor = run(&["doctor"])?;
+        let stdout = String::from_utf8(doctor.stdout)?;
+        let stderr = String::from_utf8(doctor.stderr)?;
+        assert_eq!(doctor.status.code(), Some(0), "{stdout}{stderr}");
+        assert!(
+            !stdout.to_lowercase().contains("managed drift"),
+            "{engine} reports no drift after apply: {stdout}"
+        );
+    }
+    Ok(())
+}
+
 /// With `claude` among the engines, `render`, `sync --dry-run` and `remove` stay native: the
 /// decoy TS CLI (exit 97, writes a marker) never runs.
 #[test]
