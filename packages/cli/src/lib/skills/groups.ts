@@ -309,55 +309,200 @@ function locateMarkdown(
   return null;
 }
 
-/** OpenCode `permissions` derived from Claude's `tools:` list, same intent as the Rust adapter. */
-function opencodePermissions(tools: readonly string[]): string {
-  const has = (tool: string): boolean => tools.includes(tool);
-  const deny = (action: string): string =>
-    `  - action: ${action}\n    resource: "*"\n    effect: deny`;
-  const rules: string[] = [];
-  if (!has("Write") && !has("Edit")) rules.push(deny("edit"));
-  if (!has("Bash")) rules.push(deny("shell"));
-  if (!has("Agent")) rules.push(deny("subagent"));
-  if (!has("WebFetch")) rules.push(deny("webfetch"));
-  if (!has("WebSearch")) rules.push(deny("websearch"));
-  return rules.join("\n");
+/** One `tools:` entry, with the parenthesized arguments of `Agent(a, b)` or `Bash(cmd1, cmd2)`. */
+interface ToolEntry {
+  name: string;
+  args: string[];
 }
 
-/** Rewrite an agent's frontmatter for the destination engine; `null` means unsupported. */
-function agentForTarget(raw: string, id: string, target: string): string | null {
-  if (target === "claude" || target === "cursor") return raw;
+/** A rewritten asset: `content` is `null` when the target does not accept that asset kind. */
+interface MappedAsset {
+  content: string | null;
+  warnings: string[];
+}
+
+function toolEntry(entry: string): ToolEntry {
+  const text = entry.trim();
+  const open = text.indexOf("(");
+  if (open <= 0 || !text.endsWith(")")) return { name: text, args: [] };
+  return {
+    name: text.slice(0, open).trim(),
+    args: text
+      .slice(open + 1, -1)
+      .split(",")
+      .map((arg) => arg.trim())
+      .filter((arg) => arg !== ""),
+  };
+}
+
+function permissionRule(action: string, resource: string, effect: "allow" | "deny"): string {
+  return `  - action: ${action}\n    resource: ${JSON.stringify(resource)}\n    effect: ${effect}`;
+}
+
+/**
+ * OpenCode `permissions` derived from Claude's `tools:` list.
+ *
+ * `Agent(a, b)` is a whitelist: deny every subagent and allow `a` and `b`. A bare `Bash` would
+ * become full shell access, so it is denied with a warning until the source lists its commands.
+ */
+function opencodePermissions(
+  tools: readonly string[],
+  id: string,
+): { rules: string; warnings: string[] } {
+  const entries = tools.map(toolEntry).filter((entry) => entry.name !== "");
+  const named = (...names: string[]): ToolEntry[] =>
+    entries.filter((entry) => names.includes(entry.name));
+  const warnings: string[] = [];
+  const rules: string[] = [];
+
+  if (named("Write", "Edit").length === 0) rules.push(permissionRule("edit", "*", "deny"));
+
+  const shell = named("Bash");
+  if (shell.length === 0) {
+    rules.push(permissionRule("shell", "*", "deny"));
+  } else {
+    const allowed = shell.flatMap((entry) => entry.args);
+    rules.push(permissionRule("shell", "*", "deny"));
+    if (allowed.length === 0) {
+      warnings.push(
+        `agent "${id}": bare \`Bash\` denied for OpenCode; list its commands (\`Bash(cmd1, cmd2)\`) to grant shell access`,
+      );
+    } else {
+      for (const command of allowed) rules.push(permissionRule("shell", command, "allow"));
+    }
+  }
+
+  const subagents = named("Agent");
+  const names = subagents.flatMap((entry) => entry.args);
+  if (subagents.length === 0) {
+    rules.push(permissionRule("subagent", "*", "deny"));
+  } else if (names.length > 0) {
+    rules.push(permissionRule("subagent", "*", "deny"));
+    for (const name of names) rules.push(permissionRule("subagent", name, "allow"));
+  }
+
+  if (named("WebFetch").length === 0) rules.push(permissionRule("webfetch", "*", "deny"));
+  if (named("WebSearch").length === 0) rules.push(permissionRule("websearch", "*", "deny"));
+
+  const known = new Set([
+    "Read",
+    "Glob",
+    "Grep",
+    "LS",
+    "Write",
+    "Edit",
+    "Bash",
+    "Agent",
+    "WebFetch",
+    "WebSearch",
+    "NotebookEdit",
+    "TodoWrite",
+    "KillShell",
+  ]);
+  for (const entry of entries) {
+    if (!known.has(entry.name)) {
+      warnings.push(
+        `agent "${id}": tool "${entry.name}" has no OpenCode permission mapping; left to OpenCode's defaults`,
+      );
+    }
+  }
+  return { rules: rules.join("\n"), warnings };
+}
+
+/** Security-relevant Claude keys with no equivalent in the destination engine. */
+const DROPPED_AGENT_KEYS = [
+  "disable-model-invocation",
+  "disableModelInvocation",
+  "permission-mode",
+  "permissionMode",
+];
+
+/** Rewrite an agent's frontmatter for the destination engine. */
+function agentForTarget(raw: string, id: string, target: string): MappedAsset {
+  if (target === "claude" || target === "cursor") return { content: raw, warnings: [] };
+  if (target !== "opencode" && target !== "grok") return { content: null, warnings: [] };
   const split = splitFrontmatter(raw);
   const fields = parseFrontmatterFields(split.frontmatter);
   const description = fields.description ?? id;
   const tools = splitToolList(fields.tools ?? "");
+  const warnings: string[] = [];
   const frontmatter: string[] = [];
   if (target === "opencode") {
     frontmatter.push(formatFrontmatterField("description", description));
-    frontmatter.push(
-      formatFrontmatterField("mode", id === "orchestrator" ? "primary" : "subagent"),
-    );
+    if (fields.mode !== undefined) {
+      frontmatter.push(formatFrontmatterField("mode", fields.mode));
+    } else {
+      warnings.push(
+        `agent "${id}": no \`mode\` in the source; left unset for OpenCode (its default applies)`,
+      );
+    }
     if (fields.maxTurns !== undefined) {
       frontmatter.push(formatFrontmatterField("steps", fields.maxTurns));
     }
-    const permissions = opencodePermissions(tools);
-    if (permissions !== "") {
-      frontmatter.push(formatFrontmatterField("permissions", `\n${permissions}`));
-    }
-  } else if (target === "grok") {
-    frontmatter.push(formatFrontmatterField("name", id));
-    frontmatter.push(formatFrontmatterField("description", description));
-    if (!tools.includes("Write") && !tools.includes("Edit")) {
-      frontmatter.push(formatFrontmatterField("readonly", "true"));
+    const permissions = opencodePermissions(tools, id);
+    warnings.push(...permissions.warnings);
+    if (permissions.rules !== "") {
+      frontmatter.push(formatFrontmatterField("permissions", `\n${permissions.rules}`));
     }
   } else {
-    return null;
+    frontmatter.push(formatFrontmatterField("name", id));
+    frontmatter.push(formatFrontmatterField("description", description));
+    const writes = tools.some((tool) => /^(?:Write|Edit)\b/.test(tool));
+    if (!writes) frontmatter.push(formatFrontmatterField("readonly", "true"));
   }
-  return `---\n${frontmatter.join("\n")}\n---\n\n${split.body.trimStart()}`;
+  for (const key of DROPPED_AGENT_KEYS) {
+    if (fields[key] !== undefined) {
+      warnings.push(`agent "${id}": dropped \`${key}\`; ${target} has no equivalent`);
+    }
+  }
+  return {
+    content: `---\n${frontmatter.join("\n")}\n---\n\n${split.body.trimStart()}`,
+    warnings,
+  };
 }
 
-/** Commands are Markdown in Claude/OpenCode; the other engines have no project command file. */
-function commandForTarget(raw: string, target: string): string | null {
-  return target === "claude" || target === "opencode" ? raw : null;
+/**
+ * Commands are Markdown in Claude/OpenCode; the other engines have no project command file.
+ * OpenCode ignores Claude's `context: fork` and `disable-model-invocation`, so they are mapped or
+ * dropped with a warning instead of copied inert.
+ */
+function commandForTarget(raw: string, id: string, target: string): MappedAsset {
+  if (target === "claude") return { content: raw, warnings: [] };
+  if (target !== "opencode") return { content: null, warnings: [] };
+  const split = splitFrontmatter(raw);
+  if (split.frontmatter === "") return { content: raw, warnings: [] };
+  const fields = parseFrontmatterFields(split.frontmatter);
+  const dropped = new Set(["context", "disable-model-invocation", "disableModelInvocation"]);
+  const kept = split.frontmatter
+    .split(/\r?\n/)
+    .filter((line) => !dropped.has(/^([A-Za-z0-9_-]+)\s*:/.exec(line)?.[1] ?? ""));
+  const warnings: string[] = [];
+  const added: string[] = [];
+  if (fields.context !== undefined) {
+    if (fields.context === "fork") {
+      added.push(formatFrontmatterField("subagent", "true"));
+    } else {
+      warnings.push(
+        `command "${id}": \`context: ${fields.context}\` has no OpenCode mapping; dropped`,
+      );
+    }
+  }
+  if (
+    fields["disable-model-invocation"] !== undefined ||
+    fields["disableModelInvocation"] !== undefined
+  ) {
+    warnings.push(
+      `command "${id}": dropped \`disable-model-invocation\`; OpenCode has no equivalent`,
+    );
+  }
+  const frontmatter = [...kept, ...added].join("\n").trim();
+  return {
+    content:
+      frontmatter === ""
+        ? split.body.trimStart()
+        : `---\n${frontmatter}\n---\n\n${split.body.trimStart()}`,
+    warnings,
+  };
 }
 
 /** Locate one hook script and the provider that owns it. */
@@ -702,12 +847,14 @@ export function materializeSkillGroup(
           continue;
         }
         const destination = join(resolve(cwd, AGENT_TARGET_ROOTS[target]!), `${id}.md`);
-        const transform = (text: string): string | null => agentForTarget(text, id, target);
-        if (transform(readFileSync(asset, "utf8")) === null) {
+        const mapped = agentForTarget(readFileSync(asset, "utf8"), id, target);
+        warnings.push(...mapped.warnings);
+        if (mapped.content === null) {
           warnings.push(`agent "${id}" skipped for ${target}: unsupported agent format`);
           continue;
         }
-        writeManaged(destination, asset, `group-${groupId}-agent-${id}`, target, transform);
+        const content = mapped.content;
+        writeManaged(destination, asset, `group-${groupId}-agent-${id}`, target, () => content);
         wrote = true;
       }
       if (!wrote && targetList.length > 0) {
@@ -729,9 +876,14 @@ export function materializeSkillGroup(
           continue;
         }
         const destination = join(resolve(cwd, COMMAND_TARGET_ROOTS[target]!), `${id}.md`);
-        writeManaged(destination, asset, `group-${groupId}-command-${id}`, target, (text) =>
-          commandForTarget(text, target),
-        );
+        const mapped = commandForTarget(readFileSync(asset, "utf8"), id, target);
+        warnings.push(...mapped.warnings);
+        if (mapped.content === null) {
+          warnings.push(`command "${id}" skipped for ${target}: unsupported command format`);
+          continue;
+        }
+        const content = mapped.content;
+        writeManaged(destination, asset, `group-${groupId}-command-${id}`, target, () => content);
       }
     }
 

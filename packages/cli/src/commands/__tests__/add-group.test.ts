@@ -123,7 +123,7 @@ describe("add group:<id>", () => {
     mkdirSync(join(repo, ".claude/agents"), { recursive: true });
     writeFileSync(
       join(repo, ".claude/agents/reviewer.md"),
-      "---\nname: reviewer\ndescription: Review code\ntools: Read, Bash\n---\n\nReview body.\n",
+      "---\nname: reviewer\ndescription: Review code\nmode: subagent\ntools: Read, Bash\n---\n\nReview body.\n",
     );
     mkdirSync(join(repo, ".opencode/commands"), { recursive: true });
     writeFileSync(

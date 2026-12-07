@@ -336,6 +336,91 @@ describe("materializeSkillGroup", () => {
     expect(result.warnings.some((warning) => warning.includes('command "plan"'))).toBe(true);
   });
 
+  it("maps Claude agent permissions to OpenCode without turning a whitelist into deny-all", () => {
+    const repo = scratch("opencode-permissions-repo");
+    git(repo, ["init", "-q"]);
+    mkdirSync(join(repo, ".claude/agents"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/agents/worker.md"),
+      "---\nname: worker\ndescription: Worker\ntools: Read, Glob, Grep, Bash, Agent(a, b)\n---\n\nBody.\n",
+    );
+    mkdirSync(join(repo, ".claude/commands"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/commands/forked.md"),
+      "---\ndescription: Forked\ncontext: fork\ndisable-model-invocation: true\n---\n\nCommand body.\n",
+    );
+    commit(repo, "permissions");
+    const cwd = scratch("opencode-permissions-cwd");
+    const config = NavoriConfigSchema.parse({
+      name: "demo",
+      preset: "custom",
+      engines: ["opencode"],
+    });
+
+    const result = materializeSkillGroup(
+      cwd,
+      "permissions",
+      {
+        source: localSourceUrl(repo),
+        agents: ["worker"],
+        commands: ["forked"],
+        targets: ["opencode"],
+      },
+      config,
+    );
+
+    const agent = readFileSync(join(cwd, ".opencode/agents/worker.md"), "utf8");
+    expect(agent).not.toContain("mode:");
+    expect(agent).toContain('resource: "*"');
+    expect(agent).toContain('resource: "a"');
+    expect(agent).toContain('resource: "b"');
+    expect(agent.match(/action: subagent/g)).toHaveLength(3);
+    expect(agent).toContain("effect: allow");
+    expect(agent).toContain("action: shell");
+    expect(agent).toContain("effect: deny");
+
+    const command = readFileSync(join(cwd, ".opencode/commands/forked.md"), "utf8");
+    expect(command).toContain("subagent: true");
+    expect(command).not.toContain("context:");
+    expect(command).not.toContain("disable-model-invocation");
+
+    expect(result.warnings.some((warning) => warning.includes("no `mode`"))).toBe(true);
+    expect(result.warnings.some((warning) => warning.includes("bare `Bash`"))).toBe(true);
+    expect(result.warnings.some((warning) => warning.includes("disable-model-invocation"))).toBe(
+      true,
+    );
+  });
+
+  it("preserves a declared OpenCode mode and maps a listed Bash", () => {
+    const repo = scratch("opencode-mode-repo");
+    git(repo, ["init", "-q"]);
+    mkdirSync(join(repo, ".claude/agents"), { recursive: true });
+    writeFileSync(
+      join(repo, ".claude/agents/lead.md"),
+      "---\nname: lead\ndescription: Lead\nmode: primary\ntools: Read, Bash(git status, npm test)\n---\n\nBody.\n",
+    );
+    commit(repo, "mode");
+    const cwd = scratch("opencode-mode-cwd");
+    const config = NavoriConfigSchema.parse({
+      name: "demo",
+      preset: "custom",
+      engines: ["opencode"],
+    });
+
+    const result = materializeSkillGroup(
+      cwd,
+      "mode",
+      { source: localSourceUrl(repo), agents: ["lead"], targets: ["opencode"] },
+      config,
+    );
+
+    const agent = readFileSync(join(cwd, ".opencode/agents/lead.md"), "utf8");
+    expect(agent).toContain("mode: primary");
+    expect(agent).toContain('resource: "git status"');
+    expect(agent).toContain('resource: "npm test"');
+    expect(result.warnings.some((warning) => warning.includes("bare `Bash`"))).toBe(false);
+  });
+
   it("imports hooks and MCP with opt-in and merges the target config", () => {
     const repo = scratch("hook-mcp-repo");
     git(repo, ["init", "-q"]);

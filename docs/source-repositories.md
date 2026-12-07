@@ -96,11 +96,13 @@ Mapping per destination target:
 | --- | --- |
 | `claude` | Copied as written. |
 | `cursor` | Copied as written. |
-| `opencode` | Frontmatter rewritten: `mode: subagent` (or `primary` for `orchestrator`); `maxTurns` becomes `steps`; `tools` becomes `permissions`. |
+| `opencode` | Frontmatter rewritten: `mode` is preserved when declared (omitted with a warning when absent); `maxTurns` becomes `steps`; `tools` becomes `permissions`. `Agent(a, b)` becomes `deny *` + `allow a` + `allow b`; a bare `Bash` is denied with a warning until the source lists commands (`Bash(cmd1, cmd2)`). |
 | `grok` | Frontmatter rewritten to `name` + `description`; `readonly: true` unless the source lists `Write` or `Edit`. |
 | `codex`, `pi`, `antigravity`, `agents-md` | **Skipped with a warning**: these targets have no Markdown agent file in the importer. |
 
-Write agent bodies without engine-specific paths so one file can serve several targets.
+Write agent bodies without engine-specific paths so one file can serve several targets. Security
+keys the target cannot honor (`disable-model-invocation`, `permission-mode`) are dropped with a
+warning instead of being copied inert.
 
 ## Commands
 
@@ -116,6 +118,9 @@ Read the ticket, produce a numbered plan, and stop before writing files.
 
 Commands are only read from `.claude/commands/<id>.md` and `.opencode/commands/<id>.md`. A neutral
 `commands/` directory is **not** scanned, by design: there is no shared command format.
+
+For OpenCode, `context: fork` becomes `subagent: true`. `disable-model-invocation` has no OpenCode
+equivalent, so it is dropped with a warning instead of being copied inert.
 
 | Target | Accepted |
 | --- | --- |
