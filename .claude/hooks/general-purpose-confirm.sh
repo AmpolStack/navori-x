@@ -1,5 +1,5 @@
-# navori:native-hook v=1 file=sha256:9de53dfbf3e71295ba936a331fdf825c3db1ea1c1139d2bb8d28c1a7a8d2c78d impl=sha256:4bd427e748eee6cfacd62e4a1ea000e8d55db91f4b42de19f566f793cc01a487
-# navori:managed start id="general-purpose-confirm-base" hash="c103f591" version="0.13.1" source="@navori/core"
+# navori:native-hook v=1 file=sha256:e165073fe1e3138b8b8f3ebae6ad3668cb87d8b3756a889ed00e95158fee32e5 impl=sha256:4bd427e748eee6cfacd62e4a1ea000e8d55db91f4b42de19f566f793cc01a487
+# navori:managed start id="general-purpose-confirm-base" hash="c103f591" version="0.13.2" source="@navori/core"
 #!/usr/bin/env bash
 # navori:native-runtime start
 if [ "${NAVORI_HOOK_IMPL:-}" != shell ]; then

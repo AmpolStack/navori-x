@@ -281,6 +281,17 @@
   - Tag `v0.13.1-navx.2` y GitHub Release; rama `dev` creada en el tip para el flujo de upstream.
   - Commit: `chore(release): navori v0.13.1`
 
+- [x] **T5.9 Engines nativos en `init`** (`21fe58d8`)
+  - Detección de `.opencode`, `.grok`, `.pi` y Antigravity; lista completa de engines en el wizard.
+  - `init` renderiza con el binario nativo cuando este delegó (`NAVORI_NATIVE`); el fallback TS
+    avisa que opencode/grok/antigravity necesitan el binario.
+  - Matriz de soporte por engine en `docs/commands.md`.
+  - Commit: `feat(init): detectar engines nativos y renderizar con el binario`
+
+- [ ] **T5.10 Release 0.13.2** (`pendiente`)
+  - Bump, re-render, nota 0.13.2 y publicación npm; tag `v0.13.2-navx.3`.
+  - Commit: `chore(release): navori v0.13.2`
+
 ---
 
 ## Validación por fase

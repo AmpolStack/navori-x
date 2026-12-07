@@ -8,7 +8,7 @@
 - **Binario:** `navx` · **Paquete:** `@navori-x/cli`
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 - **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
-- **Release:** `v0.13.1-navx.2` (prerelease); npm `0.13.1` para `@navori-x/cli`,
+- **Release:** `v0.13.2-navx.3` (prerelease); npm `0.13.2` para `@navori-x/cli`,
   `@navori-x/cli-linux-x64` y `@navori-x/legacy`.
 
 ## Decisiones
@@ -175,8 +175,10 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Release `0.13.1` publicada con `add source` completo. Queda para "el resto": registrar los hooks
-importados en cada engine (hoy se copian, no se registran) y soportar MCP en Codex/OpenCode/Pi.
+Release `0.13.2` publicada: init detecta OpenCode/Grok/Pi/Antigravity y renderiza con el binario
+nativo. Queda para "el resto": registrar los hooks importados en cada engine (hoy se copian, no se
+registran), soportar MCP en Codex/OpenCode/Pi y compilar el binario nativo para Windows (hoy usa
+el TS congelado, que no genera opencode/grok/antigravity).
 
 ## OpenCode (Fase 1)
 
@@ -341,6 +343,11 @@ importados en cada engine (hoy se copian, no se registran) y soportar MCP en Cod
     `navx --version` = 0.13.1; `add --help` muestra `--hooks`/`--mcp`; `memory promote --help`
     nativo; y `add source file://… --yes --hooks --mcp` importa skills, agentes, comandos, hook
     ejecutable y MCP, guardando `groups` con el `ref`.
+- **T5.9** (`21fe58d8`): `init` detecta `.opencode`, `.grok`, `.pi` y Antigravity (`.agents/rules`
+  o `mcp_config.json`), muestra la lista completa de engines y, cuando el binario nativo delega
+  (`NAVORI_NATIVE`), el render inicial corre nativo: opencode/grok/antigravity sí generan archivos.
+  El fallback TS avisa que esos engines necesitan el binario nativo. Tests de detección, aviso,
+  delegación y `NAVORI_NATIVE`; matriz de soporte en `docs/commands.md`.
 
 ## Invariantes
 

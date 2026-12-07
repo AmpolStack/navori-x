@@ -1,5 +1,5 @@
-# navori:native-hook v=1 file=sha256:6e62149dd0f16282ae94a39f342ebb1e8e578d06c338ad2a31889b4fe9d5ab1a impl=sha256:cf9d8687accd005ae91fd357082ff177f19bd905a907b52432f9439b73eda9ac
-# navori:managed start id="pii-egress-guard-base" hash="5443a13f" version="0.13.1" source="@navori/core"
+# navori:native-hook v=1 file=sha256:e8a37bc31bce140af0869fad9641b09fb828f636352c7d23d87ed81b1c4fde2a impl=sha256:cf9d8687accd005ae91fd357082ff177f19bd905a907b52432f9439b73eda9ac
+# navori:managed start id="pii-egress-guard-base" hash="5443a13f" version="0.13.2" source="@navori/core"
 #!/usr/bin/env bash
 # navori:native-runtime start
 if [ "${NAVORI_HOOK_IMPL:-}" != shell ]; then

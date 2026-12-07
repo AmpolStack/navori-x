@@ -47,6 +47,16 @@ export const RELEASES: readonly ReleaseEntry[] = [
             "add source 在显式启用（--hooks/--mcp）后导入钩子与 MCP 服务器：钩子复制到同一 engine 的根目录且不会自动注册，MCP 合并到 .mcp.json 或 .agents/mcp_config.json。外部源配置改名为 groups，skillGroups 作为废弃别名在保存时重写。agents 与 commands 按 engine 导入，memory promote 提供自己的帮助。",
         },
       },
+      {
+        version: "0.13.2",
+        date: "2026-12-06",
+        note: {
+          es: "navx init detecta los repositorios que ya usan OpenCode, Grok Build, Pi o Antigravity y muestra la lista completa de engines disponibles. Cuando el binario nativo ejecuta init, el render inicial corre nativo, así que opencode, grok y antigravity generan sus archivos; el fallback TypeScript lo avisa en lugar de omitirlos en silencio. La guía de comandos incluye la matriz de qué assets soporta cada engine.",
+          en: "navx init detects repositories already using OpenCode, Grok Build, Pi or Antigravity and prints the full list of available engines. When the native binary runs init, the initial render runs natively, so opencode, grok and antigravity generate their files; the TypeScript fallback warns instead of silently skipping them. The commands guide adds the per-engine asset support matrix.",
+          "zh-CN":
+            "navx init 会检测已使用 OpenCode、Grok Build、Pi 或 Antigravity 的仓库，并显示完整的可用 engine 列表。由原生二进制执行 init 时，首次渲染也以原生方式运行，因此 opencode、grok 与 antigravity 会生成各自文件；TypeScript 回退版本会给出警告，而不是静默跳过。命令指南新增了各 engine 的资源支持矩阵。",
+        },
+      },
     ],
     headline: {
       es: "navori es un binario nativo",

@@ -224,10 +224,10 @@ The Rust toolchain is pinned in `rust-toolchain.toml` (1.99.1, with the four rel
 ## Fork releases
 
 This fork publishes as `@navori-x/cli` and keeps the upstream release model for reference. The
-current public build is `v0.13.1-navx.2` on [GitHub Releases](https://github.com/AmpolStack/navori-x/releases),
+current public build is `v0.13.2-navx.3` on [GitHub Releases](https://github.com/AmpolStack/navori-x/releases),
 with the npm packages [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli),
 [`@navori-x/cli-linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64), and
-[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) at `0.13.1`. The instructions
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) at `0.13.2`. The instructions
 below describe the upstream flow; `packaging/legacy.json` in this fork pins the frozen TypeScript
 tarball built from this repository.
 

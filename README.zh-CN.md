@@ -216,10 +216,10 @@ Rust 工具链固定在 `rust-toolchain.toml` 中（1.99.1，含发布所需的�
 ## Fork 发布
 
 本 fork 以 `@navori-x/cli` 发布，并保留 upstream 的发布模型作为参考。当前公开构建为
-`v0.13.1-navx.2`（[GitHub Releases](https://github.com/AmpolStack/navori-x/releases)），
+`v0.13.2-navx.3`（[GitHub Releases](https://github.com/AmpolStack/navori-x/releases)），
 npm 包为 [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli)、
 [`@navori-x/cli-linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64) 和
-[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy)，版本 `0.13.1`。
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy)，版本 `0.13.2`。
 下面的步骤描述 upstream 流程；`packaging/legacy.json` 固定从本仓库构建的冻结 TypeScript
 tarball。
 
