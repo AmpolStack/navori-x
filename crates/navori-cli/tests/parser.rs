@@ -54,12 +54,12 @@ fn golden_root_help() -> Result<String, Box<dyn Error>> {
         .as_str()
         .ok_or("--help case without stdout")?;
     let (head, tail) = stdout
-        .split_once(" (navori v")
+        .split_once(" (navx v")
         .ok_or("unexpected golden help header")?;
     let (_ts_version, rest) = tail
         .split_once(')')
         .ok_or("unexpected golden help header")?;
-    Ok(format!("{head} (navori v{}){rest}", navori_core::VERSION))
+    Ok(format!("{head} (navx v{}){rest}", navori_core::VERSION))
 }
 
 // Covers: R5
