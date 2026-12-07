@@ -232,7 +232,7 @@ if [ "$run_needed" = 1 ] && [ -n "$cmd" ]; then
     case "$navori_fr_rc:$navori_fr_first" in
       0:"navori gate foreign: exit 0 "*) navori_fr_kind=green ;;
       64:"navori gate foreign: refused "*) navori_fr_kind=refused ;;
-      2:'navori gate: unknown kind "foreign"'*) navori_fr_kind=old ;;
+      2:'navori gate: unknown kind "foreign"'*|2:'navx gate: unknown kind "foreign"'*) navori_fr_kind=old ;;
       127:"navori gate foreign: exit 127 "*) navori_fr_kind=other ;;
       *:"navori gate foreign: exit $navori_fr_rc "*) navori_fr_kind=red ;;
       1:*) case "$navori_fr_out" in *"Unknown command gate"*) navori_fr_kind=old ;; esac ;;

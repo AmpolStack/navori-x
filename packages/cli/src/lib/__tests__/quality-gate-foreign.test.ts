@@ -320,7 +320,7 @@ describe.runIf(runsBash && hasJq)("quality-gate hook, foreign landing (#1097)", 
   it("the real CLI's unknown-kind message is the one the hook matches", () => {
     const r = spawnSync(process.execPath, [CLI, "gate", "bogus"], { encoding: "utf-8" });
     expect(r.status).toBe(2);
-    expect(r.stderr.split("\n")[0]).toMatch(/^navori gate: unknown kind "bogus"/);
+    expect(r.stderr.split("\n")[0]).toMatch(/^navx gate: unknown kind "bogus"/);
   });
 
   // Covers: #1097
