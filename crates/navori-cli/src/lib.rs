@@ -338,6 +338,7 @@ fn is_protocol(args: &[OsString]) -> bool {
     matches!(
         (first, second),
         (Some("hook" | "tools"), _)
+            | (Some("codex"), Some("approval"))
             | (Some("gate"), Some("foreign" | "probe"))
             | (Some("plan"), Some("gate"))
     )

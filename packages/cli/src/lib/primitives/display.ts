@@ -18,6 +18,7 @@ const PACKAGE_ARGUMENT = /(?:^|\s)(?:--filter|-F|--workspace)$/;
 export function isProtocolInvocation(argv: readonly string[]): boolean {
   const [command, subcommand] = argv;
   if (command === "hook" || command === "tools") return true;
+  if (command === "codex" && subcommand === "approval") return true;
   if (command === "gate" && (subcommand === "foreign" || subcommand === "probe")) return true;
   return command === "plan" && subcommand === "gate";
 }

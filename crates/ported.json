@@ -133,7 +133,7 @@
       "mode": "active",
       "gating": true,
       "blocks": {
-        "qg-pre-commit-base": "sha256:afa3b41f46d37ba5881816702e1cdd4f692d6e1c06c81086ee8d8c5109737025"
+        "qg-pre-commit-base": "sha256:cd2aa3361feabf64f8cb90c1b1d0f61e49c65575673dc4478d6aab263578f31f"
       },
       "impl": "sha256:211d47623f6a22e6d0adf965449ec0b6caa9fe08aa85a962b07df142a4bbf951"
     },

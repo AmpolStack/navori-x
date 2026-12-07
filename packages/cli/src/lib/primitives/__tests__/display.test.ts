@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toNavx } from "../display.ts";
+import { isProtocolInvocation, toNavx } from "../display.ts";
 
 describe("toNavx", () => {
   it("rewrites the command and brand word", () => {
@@ -33,5 +33,19 @@ describe("toNavx", () => {
   it("returns the same string when nothing changes", () => {
     const text = "navori.config.json and @navori-x/cli";
     expect(toNavx(text)).toBe(text);
+  });
+
+  it("leaves machine protocols alone", () => {
+    for (const argv of [
+      ["hook", "codex"],
+      ["tools", "session-context"],
+      ["codex", "approval", "request"],
+      ["gate", "foreign"],
+      ["gate", "probe"],
+      ["plan", "gate"],
+    ])
+      expect(isProtocolInvocation(argv), argv.join(" ")).toBe(true);
+    for (const argv of [["init"], ["render"], ["gate", "fast"], ["codex", "trust"]])
+      expect(isProtocolInvocation(argv), argv.join(" ")).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
-# navori:native-hook v=1 file=sha256:7cc9a8b392a4467bcd744faadcb23c76be727bb274177e79fb63e6974c867120 impl=sha256:211d47623f6a22e6d0adf965449ec0b6caa9fe08aa85a962b07df142a4bbf951
-# navori:managed start id="qg-pre-commit-base" hash="d8228616" version="0.13.3" source="@navori/core"
+# navori:native-hook v=1 file=sha256:8be1f397c0f4c8ee33d2071578c4a203944dc123d8580ed5200a5bd763ba1e4f impl=sha256:211d47623f6a22e6d0adf965449ec0b6caa9fe08aa85a962b07df142a4bbf951
+# navori:managed start id="qg-pre-commit-base" hash="739f376c" version="0.13.3" source="@navori/core"
 #!/usr/bin/env bash
 # navori:native-runtime start
 if [ "${NAVORI_HOOK_IMPL:-}" != shell ]; then
@@ -1561,7 +1561,7 @@ if [ "$run_needed" = 1 ] && [ -n "$cmd" ]; then
     case "$navori_fr_rc:$navori_fr_first" in
       0:"navori gate foreign: exit 0 "*) navori_fr_kind=green ;;
       64:"navori gate foreign: refused "*) navori_fr_kind=refused ;;
-      2:'navori gate: unknown kind "foreign"'*) navori_fr_kind=old ;;
+      2:'navori gate: unknown kind "foreign"'*|2:'navx gate: unknown kind "foreign"'*) navori_fr_kind=old ;;
       127:"navori gate foreign: exit 127 "*) navori_fr_kind=other ;;
       *:"navori gate foreign: exit $navori_fr_rc "*) navori_fr_kind=red ;;
       1:*) case "$navori_fr_out" in *"Unknown command gate"*) navori_fr_kind=old ;; esac ;;
