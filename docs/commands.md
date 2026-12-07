@@ -1,7 +1,9 @@
 # Comandos de `navx`
 
-Referencia de los comandos disponibles. `navx` es el binario de **navori-x**; el CLI heredado
-mantiene el nombre interno `navori` en algunos mensajes.
+Referencia de los comandos disponibles. `navx` es el binario de **navori-x**; el paquete fuente
+interno sigue llamándose `navori`, pero la CLI imprime `navx` en todo su texto (ayuda, errores y
+reportes). Los nombres de archivo (`navori.config.json`), el scope `@navori-x/*`, los directorios
+`.navori/`, las variables `NAVORI_*` y los marcadores `navori:*` conservan su nombre.
 
 ## Leyenda
 
@@ -9,7 +11,7 @@ mantiene el nombre interno `navori` en algunos mensajes.
 |---|---|
 | `navori` | Heredado del proyecto original [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness). |
 | `navx` | Extensión de este fork. |
-| `navx-only` | Comando que no aparece en la ayuda raíz de navori; existe solo en `navx`. |
+| `navx-only` | Comando que no aparece en la ayuda raíz (`navx --help`); existe solo en `navx`. |
 
 ## Qué añade `navx`
 
