@@ -8,6 +8,8 @@
 /** Characters that make `navori` part of a file name, path, scope or marker instead of the brand. */
 const JOINED_BEFORE = new Set(["@", ".", "/", "\\", "_", "-"]);
 const JOINED_AFTER = new Set(["@", ".", "/", "\\", "_", "-", ":"]);
+/** Identifier characters: `navoriGitignore` and `myNavori` are code, not the command. */
+const WORD_CHAR = /[A-Za-z0-9_]/;
 
 /** Rewrites the command word `navori` to `navx`, leaving identifiers, paths and config names. */
 export function toNavx(text: string): string {
@@ -21,7 +23,12 @@ export function toNavx(text: string): string {
     const end = at + "navori".length;
     const before = at > 0 ? (text[at - 1] ?? "") : "";
     const after = end < text.length ? (text[end] ?? "") : "";
-    if (JOINED_BEFORE.has(before) || JOINED_AFTER.has(after)) {
+    if (
+      JOINED_BEFORE.has(before) ||
+      JOINED_AFTER.has(after) ||
+      WORD_CHAR.test(before) ||
+      WORD_CHAR.test(after)
+    ) {
       index = end;
       continue;
     }
@@ -40,13 +47,14 @@ type Stream = typeof process.stdout;
  */
 export function installDisplayMapper(): void {
   for (const stream of [process.stdout, process.stderr] as Stream[]) {
-    if ((stream as Stream & { __navxDisplay?: boolean }).__navxDisplay) continue;
-    const original = stream.write.bind(stream);
+    const current = stream.write as ((...args: unknown[]) => boolean) & { __navxDisplay?: boolean };
+    if (current.__navxDisplay) continue;
+    const original = current.bind(stream);
     const patched = (chunk: string | Uint8Array, ...rest: unknown[]): boolean => {
       const mapped = typeof chunk === "string" ? toNavx(chunk) : chunk;
       return Boolean(Reflect.apply(original, stream, [mapped, ...rest]));
     };
+    Object.defineProperty(patched, "__navxDisplay", { value: true });
     Object.defineProperty(stream, "write", { value: patched, configurable: true, writable: true });
-    Object.defineProperty(stream, "__navxDisplay", { value: true, configurable: true });
   }
 }

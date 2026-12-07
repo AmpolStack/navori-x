@@ -16,6 +16,8 @@ describe("toNavx", () => {
       ".navori/state/memory",
       "navori-rust",
       "navori:managed",
+      "navoriGitignore",
+      "myNavori",
       "Navori",
       "NAVORI_TS_CLI",
     ])

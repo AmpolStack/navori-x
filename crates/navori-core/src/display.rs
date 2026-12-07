@@ -11,6 +11,11 @@ const WORD: &str = "navori";
 const JOINED_BEFORE: &[char] = &['@', '.', '/', '\\', '_', '-'];
 const JOINED_AFTER: &[char] = &['@', '.', '/', '\\', '_', '-', ':'];
 
+/// Identifier character: `navoriGitignore` and `myNavori` are code, not the command.
+fn word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
 /// Rewrites the command word `navori` to `navx`, leaving identifiers, paths and config names.
 #[must_use]
 pub fn navx(text: &str) -> Cow<'_, str> {
@@ -26,8 +31,8 @@ pub fn navx(text: &str) -> Cow<'_, str> {
         let end = start + WORD.len();
         let before = text[..start].chars().next_back();
         let after = text[end..].chars().next();
-        if before.is_some_and(|c| JOINED_BEFORE.contains(&c))
-            || after.is_some_and(|c| JOINED_AFTER.contains(&c))
+        if before.is_some_and(|c| JOINED_BEFORE.contains(&c) || word_char(c))
+            || after.is_some_and(|c| JOINED_AFTER.contains(&c) || word_char(c))
         {
             index = end;
             continue;
@@ -72,6 +77,8 @@ mod tests {
             ".navori/state/memory",
             "navori-rust",
             "navori:managed",
+            "navoriGitignore",
+            "myNavori",
             "Navori",
             "NAVORI_TS_CLI",
         ] {
