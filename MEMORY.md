@@ -8,7 +8,7 @@
 - **Binario:** `navx` · **Paquete:** `@navori-x/cli`
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 - **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
-- **Release:** `v0.13.3-navx.4` (prerelease); npm `0.13.3` para `@navori-x/cli`, sus cuatro
+- **Release:** `v0.13.4-navx.5` (prerelease); npm `0.13.4` para `@navori-x/cli`, sus cuatro
   plataformas (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`) y `@navori-x/legacy`.
 
 ## Decisiones
@@ -175,7 +175,7 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Release `0.13.3` publicada con los cuatro binarios nativos y el display mapper `navx`. Queda para
+Release `0.13.4` publicada con los cuatro binarios nativos y el display mapper `navx`. Queda para
 "el resto": registrar los hooks importados en cada engine (hoy se copian, no se registran),
 soportar MCP en Codex/OpenCode/Pi y portar/empaquetar el binario nativo para Windows
 (`cargo check --target x86_64-pc-windows-gnu` falla con 83 errores en `navori-core`; hoy Windows
@@ -359,6 +359,10 @@ usa el TS congelado y no genera opencode/grok/antigravity).
   (neutral y por proveedor) para `add source`: roots exactos de skills/agentes/comandos/hooks/MCP,
   mapeo por target, ejemplo de `groups`, verificación local y límites. Enlazada desde README,
   `docs/commands.md` y `docs/navx-guide.md`.
+- **T5.12** (`3c10785c`, `8c41b633`, `c0bead98`): release 0.13.3 con el fix de importación a
+  OpenCode y el display mapper `navx`; tag `v0.13.3-navx.4`.
+- **T5.13** (`123139d5`): el mapper ignora escapes ANSI al leer el límite de la palabra, así la
+  ayuda en color también dice navx. Release 0.13.4 (tag `v0.13.4-navx.5`).
 
 ## Invariantes
 

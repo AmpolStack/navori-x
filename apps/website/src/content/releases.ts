@@ -67,6 +67,16 @@ export const RELEASES: readonly ReleaseEntry[] = [
             "将 Claude 代理导入 OpenCode 不再把白名单变成 deny-all：Agent(a, b) 生成 deny * + allow a + allow b；未列命令的 Bash 会被拒绝并给出警告，列出命令时生成 allows；mode 仅在源文件声明时写入，context: fork 转为 subagent: true。CLI 输出现在统一显示 navx：显示映射器只改写命令词，不影响 navori.config.json、@navori-x/*、.navori/、NAVORI_* 与标记。",
         },
       },
+      {
+        version: "0.13.4",
+        date: "2026-12-07",
+        note: {
+          es: "La ayuda en color ya dice navx: el display mapper ignora los escapes ANSI al decidir dónde empieza el comando (antes, USAGE conservaba navori cuando la terminal coloreaba la salida).",
+          en: "Colored help now says navx: the display mapper ignores ANSI escapes when deciding where the command word starts (before, USAGE kept navori whenever the terminal colored the output).",
+          "zh-CN":
+            "彩色帮助现在显示 navx：显示映射器在判断命令词边界时忽略 ANSI 转义（此前终端着色时 USAGE 仍显示 navori）。",
+        },
+      },
     ],
     headline: {
       es: "navori es un binario nativo",

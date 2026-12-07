@@ -216,13 +216,13 @@ Rust 工具链固定在 `rust-toolchain.toml` 中（1.99.1，含发布所需的�
 ## Fork 发布
 
 本 fork 以 `@navori-x/cli` 发布，并保留 upstream 的发布模型作为参考。当前公开构建为
-`v0.13.3-navx.4`（[GitHub Releases](https://github.com/AmpolStack/navori-x/releases)），
+`v0.13.4-navx.5`（[GitHub Releases](https://github.com/AmpolStack/navori-x/releases)），
 npm 包为 [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli)、四个平台二进制
 （[`darwin-arm64`](https://www.npmjs.com/package/@navori-x/cli-darwin-arm64)、
 [`darwin-x64`](https://www.npmjs.com/package/@navori-x/cli-darwin-x64)、
 [`linux-arm64`](https://www.npmjs.com/package/@navori-x/cli-linux-arm64)、
 [`linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64)）和
-[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy)，版本 `0.13.3`。
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy)，版本 `0.13.4`。
 Windows 暂无原生二进制，使用冻结的 TypeScript。
 下面的步骤描述 upstream 流程；`packaging/legacy.json` 固定从本仓库构建的冻结 TypeScript
 tarball。

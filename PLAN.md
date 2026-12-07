@@ -307,6 +307,10 @@
   - Tag `v0.13.3-navx.4`; CI `rust-release.yml` run 47870003278.
   - Commit: `chore(release): navori v0.13.3`
 
+- [ ] **T5.13 Release 0.13.4** (`pendiente`)
+  - Fix del mapper con ANSI, bump y publicación de los cuatro binarios; tag `v0.13.4-navx.5`.
+  - Commit: `chore(release): navori v0.13.4`
+
 ---
 
 ## Validación por fase
