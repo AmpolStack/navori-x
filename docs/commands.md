@@ -78,11 +78,9 @@ Flags de `add`:
 | `--hooks` | Con `add source`: importar hooks del mismo engine. |
 | `--mcp` | Con `add source`: fusionar servidores MCP. |
 
-`add source` explora:
-
-```text
-skills, agents, commands, hooks, MCP
-```
+- `add source` explora skills, agentes, comandos, hooks y MCP en el repositorio fuente. La
+  estructura que debe tener ese repo está en
+  [`source-repositories.md`](./source-repositories.md).
 
 - Skills/agents/commands se eligen en multiselect.
 - Hooks/MCP solo se eligen si pasás `--hooks`/`--mcp`.

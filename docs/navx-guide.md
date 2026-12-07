@@ -231,7 +231,8 @@ navx codex trust             # solo si usás Codex
 ## 6. Fuentes externas: importar skills, agentes, comandos, hooks y MCP
 
 `groups` registra un repositorio Git como fuente y materializa solo los assets que listes: skills,
-agentes, comandos, hooks y MCP (estos dos con opt-in).
+agentes, comandos, hooks y MCP (estos dos con opt-in). La estructura que debe tener ese repositorio
+está en [`source-repositories.md`](./source-repositories.md).
 
 ### Configuración
 
