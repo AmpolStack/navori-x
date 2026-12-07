@@ -8,7 +8,7 @@
 - **Binario:** `navx` · **Paquete:** `@navori-x/cli`
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 - **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
-- **Release:** `v0.13.2-navx.3` (prerelease); npm `0.13.2` para `@navori-x/cli`, sus cuatro
+- **Release:** `v0.13.3-navx.4` (prerelease); npm `0.13.3` para `@navori-x/cli`, sus cuatro
   plataformas (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`) y `@navori-x/legacy`.
 
 ## Decisiones

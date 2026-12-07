@@ -7,7 +7,7 @@
 - **Paquete:** `@navori-x/cli` (artefacto npm); el paquete fuente interno sigue llamándose `navori`.
 - **Base:** [`UlisesCm/navori-harness`](https://github.com/UlisesCm/navori-harness) tag `v0.13.0` (commit `90fe7994`)
 - **Remoto del fork:** [`AmpolStack/navori-x`](https://github.com/AmpolStack/navori-x), público, rama `feat/navx`.
-- **Release vigente:** `v0.13.2-navx.3` (npm `0.13.2`; plataformas: `darwin-arm64`, `darwin-x64`,
+- **Release vigente:** `v0.13.3-navx.4` (npm `0.13.3`; plataformas: `darwin-arm64`, `darwin-x64`,
   `linux-arm64`, `linux-x64`; Windows sin binario nativo).
 
 `navx` convive con `navori`: no reemplaza bins, no publica con el nombre oficial y no comparte estado de runtime.

@@ -57,6 +57,16 @@ export const RELEASES: readonly ReleaseEntry[] = [
             "navx init 会检测已使用 OpenCode、Grok Build、Pi 或 Antigravity 的仓库，并显示完整的可用 engine 列表。由原生二进制执行 init 时，首次渲染也以原生方式运行，因此 opencode、grok 与 antigravity 会生成各自文件；TypeScript 回退版本会给出警告，而不是静默跳过。命令指南新增了各 engine 的资源支持矩阵。",
         },
       },
+      {
+        version: "0.13.3",
+        date: "2026-12-07",
+        note: {
+          es: "Importar agentes de Claude a OpenCode ya no convierte una lista blanca en deny-all: Agent(a, b) genera deny * + allow a + allow b; un Bash sin lista se deniega con aviso y con lista emite allows; mode solo se escribe si la fuente lo declara y context: fork pasa a subagent: true. Además, toda la salida de la CLI dice navx: un display mapper reescribe el comando sin tocar navori.config.json, @navori-x/*, .navori/, NAVORI_* ni los marcadores.",
+          en: "Importing Claude agents into OpenCode no longer turns a whitelist into deny-all: Agent(a, b) emits deny * + allow a + allow b; a bare Bash is denied with a warning and a listed Bash emits allows; mode is written only when the source declares it, and context: fork becomes subagent: true. All CLI output now says navx: a display mapper rewrites the command without touching navori.config.json, @navori-x/*, .navori/, NAVORI_* or the markers.",
+          "zh-CN":
+            "将 Claude 代理导入 OpenCode 不再把白名单变成 deny-all：Agent(a, b) 生成 deny * + allow a + allow b；未列命令的 Bash 会被拒绝并给出警告，列出命令时生成 allows；mode 仅在源文件声明时写入，context: fork 转为 subagent: true。CLI 输出现在统一显示 navx：显示映射器只改写命令词，不影响 navori.config.json、@navori-x/*、.navori/、NAVORI_* 与标记。",
+        },
+      },
     ],
     headline: {
       es: "navori es un binario nativo",

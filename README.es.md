@@ -247,14 +247,14 @@ una segunda copia es una copia que se desincroniza.
 ## Releases del fork
 
 Este fork publica como `@navori-x/cli` y conserva el modelo de release de upstream como
-referencia. El build público vigente es `v0.13.2-navx.3` en
+referencia. El build público vigente es `v0.13.3-navx.4` en
 [GitHub Releases](https://github.com/AmpolStack/navori-x/releases), con los paquetes npm
 [`@navori-x/cli`](https://www.npmjs.com/package/@navori-x/cli), sus cuatro binarios de plataforma
 ([`darwin-arm64`](https://www.npmjs.com/package/@navori-x/cli-darwin-arm64),
 [`darwin-x64`](https://www.npmjs.com/package/@navori-x/cli-darwin-x64),
 [`linux-arm64`](https://www.npmjs.com/package/@navori-x/cli-linux-arm64),
 [`linux-x64`](https://www.npmjs.com/package/@navori-x/cli-linux-x64)) y
-[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) en `0.13.2`. Windows todavía no
+[`@navori-x/legacy`](https://www.npmjs.com/package/@navori-x/legacy) en `0.13.3`. Windows todavía no
 tiene binario nativo y usa el TypeScript congelado. Las
 instrucciones de abajo describen el flujo de upstream; `packaging/legacy.json` fija el tarball
 del TypeScript congelado construido desde este repositorio.

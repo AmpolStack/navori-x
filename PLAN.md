@@ -302,6 +302,11 @@
     `groups`, verificación local y límites.
   - Commit: `docs: guia de repositorios de skills, agentes y comandos`
 
+- [ ] **T5.12 Release 0.13.3** (`pendiente`)
+  - Fix del mapeo OpenCode, display mapper `navx` y nota 0.13.3; publicar los cuatro binarios.
+  - Tag `v0.13.3-navx.4`.
+  - Commit: `chore(release): navori v0.13.3`
+
 ---
 
 ## Validación por fase
