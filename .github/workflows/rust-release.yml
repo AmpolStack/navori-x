@@ -186,3 +186,4 @@ jobs:
           path: binaries
       - run: chmod +x binaries/navori-linux-x64/navori-rust
       - run: node scripts/js/dist-legacy-smoke.mjs --binary binaries/navori-linux-x64/navori-rust --legacy-tarball "$(ls binaries/navori-legacy/*.tgz)"
+# Registered on the default branch so workflow_dispatch can build the four platform binaries.
