@@ -4,8 +4,17 @@
 //! names.
 
 use std::borrow::Cow;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const WORD: &str = "navori";
+
+/// Machine-protocol commands disable the mapper; see `set_enabled`.
+static ENABLED: AtomicBool = AtomicBool::new(true);
+
+/// Enables or disables the mapper for this process (default: enabled).
+pub fn set_enabled(enabled: bool) {
+    ENABLED.store(enabled, Ordering::Relaxed);
+}
 
 /// Characters that make `navori` part of a file name, path, scope or marker instead of the brand.
 const JOINED_BEFORE: &[char] = &['@', '.', '/', '\\', '_', '-'];
@@ -19,7 +28,7 @@ fn word_char(c: char) -> bool {
 /// Rewrites the command word `navori` to `navx`, leaving identifiers, paths and config names.
 #[must_use]
 pub fn navx(text: &str) -> Cow<'_, str> {
-    if !text.contains(WORD) {
+    if !ENABLED.load(Ordering::Relaxed) || !text.contains(WORD) {
         return Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len());
@@ -31,7 +40,12 @@ pub fn navx(text: &str) -> Cow<'_, str> {
         let end = start + WORD.len();
         let before = text[..start].chars().next_back();
         let after = text[end..].chars().next();
-        if before.is_some_and(|c| JOINED_BEFORE.contains(&c) || word_char(c))
+        let before_text = text[..start].trim_end();
+        let package_argument = before_text.ends_with("--filter")
+            || before_text.ends_with("-F")
+            || before_text.ends_with("--workspace");
+        if package_argument
+            || before.is_some_and(|c| JOINED_BEFORE.contains(&c) || word_char(c))
             || after.is_some_and(|c| JOINED_AFTER.contains(&c) || word_char(c))
         {
             index = end;
@@ -79,6 +93,7 @@ mod tests {
             "navori:managed",
             "navoriGitignore",
             "myNavori",
+            "pnpm --filter navori build",
             "Navori",
             "NAVORI_TS_CLI",
         ] {

@@ -18,6 +18,7 @@ describe("toNavx", () => {
       "navori:managed",
       "navoriGitignore",
       "myNavori",
+      "pnpm --filter navori build",
       "Navori",
       "NAVORI_TS_CLI",
     ])

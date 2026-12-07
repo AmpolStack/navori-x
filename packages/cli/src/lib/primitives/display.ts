@@ -11,6 +11,17 @@ const JOINED_AFTER = new Set(["@", ".", "/", "\\", "_", "-", ":"]);
 /** Identifier characters: `navoriGitignore` and `myNavori` are code, not the command. */
 const WORD_CHAR = /[A-Za-z0-9_]/;
 
+/** Package-manager filters name the workspace package, not the command. */
+const PACKAGE_ARGUMENT = /(?:^|\s)(?:--filter|-F|--workspace)$/;
+
+/** Commands whose stdout/stderr is a machine protocol; the rename would corrupt it. */
+export function isProtocolInvocation(argv: readonly string[]): boolean {
+  const [command, subcommand] = argv;
+  if (command === "hook" || command === "tools") return true;
+  if (command === "gate" && (subcommand === "foreign" || subcommand === "probe")) return true;
+  return command === "plan" && subcommand === "gate";
+}
+
 /** Rewrites the command word `navori` to `navx`, leaving identifiers, paths and config names. */
 export function toNavx(text: string): string {
   if (!text.includes("navori")) return text;
@@ -27,7 +38,8 @@ export function toNavx(text: string): string {
       JOINED_BEFORE.has(before) ||
       JOINED_AFTER.has(after) ||
       WORD_CHAR.test(before) ||
-      WORD_CHAR.test(after)
+      WORD_CHAR.test(after) ||
+      PACKAGE_ARGUMENT.test(text.slice(0, at).trimEnd())
     ) {
       index = end;
       continue;
@@ -45,7 +57,8 @@ type Stream = typeof process.stdout;
  * Patches stdout/stderr so every chunk goes through {@link toNavx}. Installed once by the CLI entry
  * point; library imports keep their raw strings (the TS↔Rust oracle compares those).
  */
-export function installDisplayMapper(): void {
+export function installDisplayMapper(argv: readonly string[] = process.argv.slice(2)): void {
+  if (isProtocolInvocation(argv)) return;
   for (const stream of [process.stdout, process.stderr] as Stream[]) {
     const current = stream.write as ((...args: unknown[]) => boolean) & { __navxDisplay?: boolean };
     if (current.__navxDisplay) continue;

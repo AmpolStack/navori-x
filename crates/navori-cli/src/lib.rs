@@ -331,9 +331,22 @@ pub fn main_entry() -> ExitCode {
     run(&args)
 }
 
+/// Commands whose stdout/stderr is a machine protocol; the rename would corrupt it.
+fn is_protocol(args: &[OsString]) -> bool {
+    let first = args.first().and_then(|arg| arg.to_str());
+    let second = args.get(1).and_then(|arg| arg.to_str());
+    matches!(
+        (first, second),
+        (Some("hook" | "tools"), _)
+            | (Some("gate"), Some("foreign" | "probe"))
+            | (Some("plan"), Some("gate"))
+    )
+}
+
 /// Entry point shared by the binary and the tests.
 #[must_use]
 pub fn run(args: &[OsString]) -> ExitCode {
+    navori_core::display::set_enabled(!is_protocol(args));
     let looped = delegate::is_loop(
         std::env::var_os(delegate::DELEGATED_VAR).as_deref(),
         std::process::id(),
