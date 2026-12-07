@@ -47,6 +47,7 @@ interface Strings {
   labelLanguage: string;
   labelWorkspace: string;
   labelEngines: string;
+  nativeEnginesMissing: (list: string) => string;
   labelPreset: string;
   labelBranchBase: string;
   labelQualityGate: string;
@@ -62,6 +63,7 @@ interface Strings {
   workspaceOptional: string;
   leaveEmpty: string;
   enginesToTarget: string;
+  enginesAvailable: (list: string) => string;
   stackPresetFreeText: string;
   baseBranch: string;
   qualityGateFast: string;
@@ -214,6 +216,8 @@ const ES: Strings = {
   labelLanguage: "Idioma",
   labelWorkspace: "Workspace",
   labelEngines: "Engines",
+  nativeEnginesMissing: (list: string) =>
+    `Los engines ${list} se renderizan con el binario nativo (Linux/macOS); este build TypeScript los guarda en la config pero no genera sus archivos.`,
   labelPreset: "Preset",
   labelBranchBase: "Branch base",
   labelQualityGate: "Quality gate",
@@ -228,6 +232,7 @@ const ES: Strings = {
   workspaceOptional: "Workspace (opcional, ej: bonum, navori)",
   leaveEmpty: "vacío = ninguno",
   enginesToTarget: "Engines a generar",
+  enginesAvailable: (list: string) => `Engines disponibles: ${list}`,
   stackPresetFreeText: "Preset del stack (texto libre por ahora)",
   baseBranch: "Branch base",
   qualityGateFast: "Quality gate (fast — corre en Stop hook)",
@@ -392,6 +397,8 @@ const EN: Strings = {
   labelLanguage: "Language",
   labelWorkspace: "Workspace",
   labelEngines: "Engines",
+  nativeEnginesMissing: (list: string) =>
+    `The ${list} engines are rendered by the native binary (Linux/macOS); this TypeScript build stores them in the config but does not generate their files.`,
   labelPreset: "Preset",
   labelBranchBase: "Base branch",
   labelQualityGate: "Quality gate",
@@ -406,6 +413,7 @@ const EN: Strings = {
   workspaceOptional: "Workspace (optional, e.g. bonum, navori)",
   leaveEmpty: "leave empty for none",
   enginesToTarget: "Engines to target",
+  enginesAvailable: (list: string) => `Available engines: ${list}`,
   stackPresetFreeText: "Stack preset (free text for v1)",
   baseBranch: "Base branch",
   qualityGateFast: "Quality gate (fast — runs on Stop hook)",
@@ -1876,7 +1884,7 @@ const CMD_ES: CmdStrings = {
     written: "→ written",
     noChanges: "→ no changes",
     adapterMissing: (engine) =>
-      `El engine '${engine}' todavía no tiene adapter en navori; se omitió.`,
+      `El engine '${engine}' se renderiza con el binario nativo (Linux/macOS); este build TypeScript no lo genera.`,
     orphanedWorkspaces: (count, list) =>
       `Workspaces declarados en config pero ausentes en disco (${count}) — ` +
       `no se renderizaron (evita resucitar dirs borrados). Corre 'navori scan' o quita del config:\n${list}`,
@@ -3326,7 +3334,8 @@ const CMD_EN: CmdStrings = {
     noChangePreview: "→ no changes",
     written: "→ written",
     noChanges: "→ no changes",
-    adapterMissing: (engine) => `The '${engine}' engine has no navori adapter yet; skipped.`,
+    adapterMissing: (engine) =>
+      `The '${engine}' engine is rendered by the native binary (Linux/macOS); this TypeScript build does not generate it.`,
     orphanedWorkspaces: (count, list) =>
       `Workspaces declared in config but missing on disk (${count}) — ` +
       `not rendered (avoids resurrecting deleted dirs). Run 'navori scan' or remove them from config:\n${list}`,

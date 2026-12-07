@@ -461,6 +461,64 @@ describe("detectProject — engines detection", () => {
     }
   });
 
+  it("detects .opencode/ directory", () => {
+    const dir = makeTmp();
+    try {
+      mkdirSync(join(dir, ".opencode"));
+      const d = detectProject(dir);
+      expect(d.existingEngines).toContain("opencode");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("detects .grok/ directory", () => {
+    const dir = makeTmp();
+    try {
+      mkdirSync(join(dir, ".grok"));
+      const d = detectProject(dir);
+      expect(d.existingEngines).toContain("grok");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("detects .pi/ directory", () => {
+    const dir = makeTmp();
+    try {
+      mkdirSync(join(dir, ".pi"));
+      const d = detectProject(dir);
+      expect(d.existingEngines).toContain("pi");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("detects Antigravity only from its own .agents files", () => {
+    const shared = makeTmp();
+    try {
+      mkdirSync(join(shared, ".agents", "skills"), { recursive: true });
+      expect(detectProject(shared).existingEngines).not.toContain("antigravity");
+    } finally {
+      rmSync(shared, { recursive: true });
+    }
+    const rules = makeTmp();
+    try {
+      mkdirSync(join(rules, ".agents", "rules"), { recursive: true });
+      expect(detectProject(rules).existingEngines).toContain("antigravity");
+    } finally {
+      rmSync(rules, { recursive: true });
+    }
+    const mcp = makeTmp();
+    try {
+      mkdirSync(join(mcp, ".agents"), { recursive: true });
+      writeFileSync(join(mcp, ".agents", "mcp_config.json"), "{}\n");
+      expect(detectProject(mcp).existingEngines).toContain("antigravity");
+    } finally {
+      rmSync(mcp, { recursive: true });
+    }
+  });
+
   it("detects multiple engines at once", () => {
     const dir = makeTmp();
     try {

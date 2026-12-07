@@ -1,5 +1,6 @@
 import { defineCommand } from "citty";
 import * as p from "@clack/prompts";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import {
@@ -1582,6 +1583,15 @@ export function printRenderSummary(result: ReturnType<typeof runRender>): void {
  * directly instead of this wrapper.
  */
 export function renderInline(cwd: string): void {
+  // When a native binary delegated this command to the frozen TS, let it render: engines such as
+  // opencode/grok/antigravity only exist in the native renderer.
+  const native = process.env.NAVORI_NATIVE;
+  if (native) {
+    const nativeRun = spawnSync(native, ["render", "--apply", "--cwd", cwd], {
+      stdio: "inherit",
+    });
+    if (!nativeRun.error && nativeRun.status === 0) return;
+  }
   const result = runRender(cwd, false);
   if (!result.ok) {
     p.log.error(result.reason ?? "Render failed");

@@ -115,6 +115,12 @@ navx doctor
 `grok` implementa la Terminal UI. Antigravity no renderiza subagentes en esta entrega. Ver
 [Grok](./grok.md) y [Antigravity](./antigravity.md).
 
+`navx init` detecta estos roots cuando ya existen y muestra la lista completa de engines antes de
+ajustar; con `--yes` usa los detectados. `opencode`, `grok` y `antigravity` se renderizan con el
+**binario nativo** (Linux/macOS): el fallback TypeScript de Windows los detecta y los guarda en la
+config, pero no genera sus archivos y avisa al renderizar. La matriz completa de qué asset soporta
+cada engine está en [`commands.md`](./commands.md#engines).
+
 ---
 
 ## 5. Comandos del día a día

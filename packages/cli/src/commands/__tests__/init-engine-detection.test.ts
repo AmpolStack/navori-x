@@ -24,6 +24,7 @@ import * as p from "@clack/prompts";
 import {
   resolveDefaultEngines,
   warnIfClaudeMissing,
+  warnIfNativeEnginesUnavailable,
   fullWarningNeedsProviderSetupHint,
 } from "../init.ts";
 import { t } from "../../lib/i18n.ts";
@@ -67,6 +68,34 @@ describe("warnIfClaudeMissing", () => {
   it("does not warn when claude is part of the final selection", () => {
     vi.mocked(p.log.warn).mockClear();
     warnIfClaudeMissing(["claude", "cursor"] as never, tr);
+    expect(p.log.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("warnIfNativeEnginesUnavailable", () => {
+  const tr = t("en");
+
+  it("warns when a native-only engine is selected without the native binary", () => {
+    vi.mocked(p.log.warn).mockClear();
+    warnIfNativeEnginesUnavailable(["claude", "opencode"] as never, tr, false);
+    expect(p.log.warn).toHaveBeenCalledWith(tr.nativeEnginesMissing("opencode"));
+  });
+
+  it("lists every native-only engine in one warning", () => {
+    vi.mocked(p.log.warn).mockClear();
+    warnIfNativeEnginesUnavailable(["grok", "opencode", "antigravity"] as never, tr, false);
+    expect(p.log.warn).toHaveBeenCalledWith(tr.nativeEnginesMissing("antigravity, grok, opencode"));
+  });
+
+  it("stays quiet when the native binary delegated init", () => {
+    vi.mocked(p.log.warn).mockClear();
+    warnIfNativeEnginesUnavailable(["claude", "opencode"] as never, tr, true);
+    expect(p.log.warn).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet for engines the TS renderer implements", () => {
+    vi.mocked(p.log.warn).mockClear();
+    warnIfNativeEnginesUnavailable(["claude", "codex", "pi", "cursor"] as never, tr, false);
     expect(p.log.warn).not.toHaveBeenCalled();
   });
 });

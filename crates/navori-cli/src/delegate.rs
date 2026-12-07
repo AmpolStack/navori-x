@@ -19,6 +19,9 @@ pub const EXIT_LOOP: u8 = 70;
 pub const DELEGATED_VAR: &str = "NAVORI_DELEGATED";
 /// Env var that overrides the TS CLI location.
 pub const TS_CLI_VAR: &str = "NAVORI_TS_CLI";
+/// Env var carrying this binary's path to the TS it delegates to, so the TS can call the native
+/// renderer for engines the frozen TS does not implement.
+pub const NATIVE_VAR: &str = "NAVORI_NATIVE";
 
 /// Where resolution looks, injectable so it can be tested without touching the process env.
 #[derive(Debug, Clone)]
@@ -283,11 +286,15 @@ pub fn is_loop(value: Option<&OsStr>, own_pid: u32) -> bool {
 /// Replaces this process with the TS CLI. Returns only if `exec` itself failed.
 #[must_use]
 pub fn exec(plan: &Plan, args: &[OsString]) -> ExitCode {
-    let error = Command::new(&plan.program)
+    let mut command = Command::new(&plan.program);
+    command
         .args(&plan.prefix)
         .args(args)
-        .env(DELEGATED_VAR, std::process::id().to_string())
-        .exec();
+        .env(DELEGATED_VAR, std::process::id().to_string());
+    if let Ok(exe) = std::env::current_exe() {
+        command.env(NATIVE_VAR, exe);
+    }
+    let error = command.exec();
     eprintln!(
         "navori-rust: cannot launch {}: {error}",
         plan.program.display()
@@ -312,12 +319,16 @@ pub fn run_with_stdin(args: &[OsString], subcommand: &str, stdin: &[u8]) -> Exit
     if let Some(notice) = version_notice(&plan, navori_core::VERSION) {
         eprintln!("{notice}");
     }
-    let child = Command::new(&plan.program)
+    let mut command = Command::new(&plan.program);
+    command
         .args(&plan.prefix)
         .args(args)
         .env(DELEGATED_VAR, std::process::id().to_string())
-        .stdin(Stdio::piped())
-        .spawn();
+        .stdin(Stdio::piped());
+    if let Ok(exe) = std::env::current_exe() {
+        command.env(NATIVE_VAR, exe);
+    }
+    let child = command.spawn();
     let mut child = match child {
         Ok(child) => child,
         Err(error) => {

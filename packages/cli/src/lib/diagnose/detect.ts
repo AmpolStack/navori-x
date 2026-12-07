@@ -643,6 +643,15 @@ function detectExistingEngines(cwd: string): string[] {
   if (existsSync(join(cwd, ".cursor"))) found.push("cursor");
   if (existsSync(join(cwd, ".github", "copilot-instructions.md"))) found.push("copilot");
   if (existsSync(join(cwd, ".codex"))) found.push("codex");
+  if (existsSync(join(cwd, ".pi"))) found.push("pi");
+  if (existsSync(join(cwd, ".opencode"))) found.push("opencode");
+  if (existsSync(join(cwd, ".grok"))) found.push("grok");
+  // `.agents/` is shared by Codex/Pi skills, so only Antigravity's own files count.
+  if (
+    existsSync(join(cwd, ".agents", "rules")) ||
+    existsSync(join(cwd, ".agents", "mcp_config.json"))
+  )
+    found.push("antigravity");
   return found;
 }
 

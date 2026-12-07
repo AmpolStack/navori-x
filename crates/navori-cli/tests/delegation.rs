@@ -62,6 +62,7 @@ const RECORDER: &str = r#"{
   echo "cwd:$(pwd -P)"
   echo "pid:$$"
   echo "delegated:$NAVORI_DELEGATED"
+  echo "native:$NAVORI_NATIVE"
   echo "marker:$MARKER"
   echo "stdin:$(cat)"
 } > "$OUT"
@@ -128,6 +129,11 @@ fn argv_stdin_cwd_env_and_exit_code_pass_through() -> TestResult {
     );
     // `exec` keeps the pid, and the token is that pid.
     assert_eq!(line(&record, "delegated"), line(&record, "pid"));
+    assert!(
+        line(&record, "native").is_some_and(|path| path.ends_with("navori-rust")),
+        "{:?}",
+        line(&record, "native")
+    );
     Ok(())
 }
 

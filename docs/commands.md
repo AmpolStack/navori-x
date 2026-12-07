@@ -239,18 +239,32 @@ No corre desde hooks: si detecta `NAVORI_HOOK_IMPL`/`NAVORI_HOOK_ENGINE`, se nie
 ## Engines
 
 Los engines no son comandos: se activan en `navori.config.json` o con `navx configure engines`.
+`navx init` detecta los que ya existen en el repo (`.claude`, `AGENTS.md`, `.cursor`,
+`.github/copilot-instructions.md`, `.codex`, `.pi`, `.opencode`, `.grok`, `.agents/rules` o
+`.agents/mcp_config.json`) y muestra la lista completa de engines disponibles antes de ajustar.
 
-| Engine | Salida |
-|---|---|
-| `claude` | `CLAUDE.md`, `.claude/` |
-| `codex` | `AGENTS.md`, `.agents/skills`, `.codex/` |
-| `pi` | `.pi/`, `AGENTS.md`, `.agents/skills` |
-| `agents-md` | `AGENTS.md` |
-| `cursor` | `.cursor/rules/navori.mdc` |
-| `copilot` | `.github/copilot-instructions.md` |
-| `opencode` | `.opencode/` |
-| `grok` | `.grok/` |
-| `antigravity` | `.agents/` |
+| Engine | Salida | Skills | Agentes/subagentes | Comandos | Hooks | MCP |
+|---|---|---|---|---|---|---|
+| `claude` | `CLAUDE.md`, `.claude/` | Sí | Sí | Sí | Sí | Sí (`.mcp.json`) |
+| `codex` | `AGENTS.md`, `.agents/skills`, `.codex/` | Sí | Sí | No | Sí | Sí (plugins, `.codex/config.toml`) |
+| `pi` | `.pi/`, `AGENTS.md`, `.agents/skills` | Sí | Sí (`.pi/agents`) | No | Sí | Aviso; no escribe config MCP de Pi |
+| `opencode` | `.opencode/` | Sí | Sí | Sí | No | No |
+| `grok` | `.grok/` | Sí | Sí | No | No | No |
+| `antigravity` | `.agents/` | Sí | No | No | No | Sí (plugins, `.agents/mcp_config.json`) |
+| `cursor` | `.cursor/rules/` | Sí (import) | Sí (import) | No | No | No |
+| `copilot` | `.github/copilot-instructions.md` | No | No | No | No | No |
+| `agents-md` | `AGENTS.md` | No | No | No | No | No |
+
+Notas:
+
+- `opencode`, `grok` y `antigravity` se renderizan con el **binario nativo** (Linux/macOS). El
+  fallback TypeScript que usa Windows no los genera y avisa; `navx init` sí los detecta y los
+  escribe en la config.
+- `add source` importa skills a todos los roots; agentes a Claude/OpenCode/Grok/Cursor; comandos
+  solo a Claude/OpenCode; hooks solo al mismo engine (Claude/Codex/Pi); MCP solo a Claude y
+  Antigravity.
+- La fila MCP de `codex`/`antigravity` es del render de plugins. `add source --mcp` no fusiona
+  servidores externos en Codex, OpenCode ni Pi.
 
 → Guía de uso: [`navx-guide.md`](./navx-guide.md) · Referencia heredada:
 [`packages/cli/README.md`](../packages/cli/README.md).

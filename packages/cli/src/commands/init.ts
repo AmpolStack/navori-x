@@ -191,6 +191,22 @@ export function warnIfClaudeMissing(engines: EngineId[], tr: ReturnType<typeof t
   }
 }
 
+/** Engines only the native renderer implements; the frozen TS stores them but writes nothing. */
+export const NATIVE_ONLY_ENGINES = ["opencode", "grok", "antigravity"] as const;
+
+/** Warn when a native-only engine was selected and this process is the TS fallback. */
+export function warnIfNativeEnginesUnavailable(
+  engines: EngineId[],
+  tr: ReturnType<typeof t>,
+  hasNative = Boolean(process.env.NAVORI_NATIVE),
+): void {
+  if (hasNative) return;
+  const missing = engines
+    .filter((engine) => (NATIVE_ONLY_ENGINES as readonly string[]).includes(engine))
+    .sort();
+  if (missing.length > 0) p.log.warn(tr.nativeEnginesMissing(missing.join(", ")));
+}
+
 export const initCommand = defineCommand({
   meta: {
     name: "init",
@@ -440,6 +456,7 @@ export const initCommand = defineCommand({
       // --yes/--recommended/--full never visit the engines adjustment prompt,
       // so defaultEngines IS the final selection here — warn now, once.
       warnIfClaudeMissing(defaultEngines, tr);
+      warnIfNativeEnginesUnavailable(defaultEngines, tr);
 
       writeConfig(configPath, {
         name: detected.name,
@@ -527,6 +544,7 @@ export const initCommand = defineCommand({
     let language: "es" | "en" = defaultLanguage;
 
     if (!accept || !detected.name) {
+      p.log.info(tr.enginesAvailable(ENGINE_OPTIONS.map((option) => option.value).join(", ")));
       const toAdjust = await p.multiselect<string>({
         message: tr.whatToChange,
         options: [
@@ -804,6 +822,7 @@ export const initCommand = defineCommand({
     // final selection (default, adjustments multiselect, or edit-field
     // re-pick all funnel through here). Warn once, not on every loop redraw.
     warnIfClaudeMissing(engines, tr);
+    warnIfNativeEnginesUnavailable(engines, tr);
 
     // Project prompts (interactive only). Collect customization answers
     // after the preview-edit loop closes so the user has confirmed the
