@@ -33,14 +33,16 @@ export function toNavx(text: string): string {
     const at = text.indexOf("navori", index);
     if (at === -1) break;
     const end = at + "navori".length;
-    const before = at > 0 ? (text[at - 1] ?? "") : "";
     const after = end < text.length ? (text[end] ?? "") : "";
+    // Colors wrap the command (`\x1b[36mnavori …`); ignore the escape when reading the boundary.
+    const visible = text.slice(0, at).replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+    const visibleBefore = visible.at(-1) ?? "";
     if (
-      JOINED_BEFORE.has(before) ||
+      JOINED_BEFORE.has(visibleBefore) ||
       JOINED_AFTER.has(after) ||
-      WORD_CHAR.test(before) ||
+      WORD_CHAR.test(visibleBefore) ||
       WORD_CHAR.test(after) ||
-      PACKAGE_ARGUMENT.test(text.slice(0, at).trimEnd())
+      PACKAGE_ARGUMENT.test(visible.trimEnd())
     ) {
       index = end;
       continue;

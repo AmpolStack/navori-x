@@ -25,6 +25,25 @@ fn word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
+/// Drops ANSI SGR sequences so a colored command (`\x1b[36mnavori …`) still reads as a boundary.
+fn strip_ansi(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\u{1b}' && chars.peek() == Some(&'[') {
+            chars.next();
+            for next in chars.by_ref() {
+                if next.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+            continue;
+        }
+        out.push(c);
+    }
+    out
+}
+
 /// Rewrites the command word `navori` to `navx`, leaving identifiers, paths and config names.
 #[must_use]
 pub fn navx(text: &str) -> Cow<'_, str> {
@@ -38,9 +57,10 @@ pub fn navx(text: &str) -> Cow<'_, str> {
     while let Some(found) = text[index..].find(WORD) {
         let start = index + found;
         let end = start + WORD.len();
-        let before = text[..start].chars().next_back();
         let after = text[end..].chars().next();
-        let before_text = text[..start].trim_end();
+        let visible = strip_ansi(&text[..start]);
+        let before = visible.chars().next_back();
+        let before_text = visible.trim_end();
         let package_argument = before_text.ends_with("--filter")
             || before_text.ends_with("-F")
             || before_text.ends_with("--workspace");
@@ -99,6 +119,14 @@ mod tests {
         ] {
             assert_eq!(navx(text), text, "{text}");
         }
+    }
+
+    #[test]
+    fn rewrites_a_color_wrapped_command() {
+        assert_eq!(
+            navx("\u{1b}[36mnavori init\u{1b}[39m"),
+            "\u{1b}[36mnavx init\u{1b}[39m"
+        );
     }
 
     #[test]

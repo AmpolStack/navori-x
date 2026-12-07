@@ -35,6 +35,10 @@ describe("toNavx", () => {
     expect(toNavx(text)).toBe(text);
   });
 
+  it("rewrites a color-wrapped command", () => {
+    expect(toNavx("\u001b[36mnavori init\u001b[39m")).toBe("\u001b[36mnavx init\u001b[39m");
+  });
+
   it("leaves machine protocols alone", () => {
     for (const argv of [
       ["hook", "codex"],
