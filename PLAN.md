@@ -307,8 +307,10 @@
   - Tag `v0.13.3-navx.4`; CI `rust-release.yml` run 47870003278.
   - Commit: `chore(release): navori v0.13.3`
 
-- [ ] **T5.13 Release 0.13.4** (`pendiente`)
-  - Fix del mapper con ANSI, bump y publicación de los cuatro binarios; tag `v0.13.4-navx.5`.
+- [x] **T5.13 Release 0.13.4** (`4dbdb5cc`, `8b63e6b0`)
+  - Fix del mapper con ANSI, bump y publicación; tag `v0.13.4-navx.5`.
+  - npm: `@navori-x/cli`, `@navori-x/legacy`, `linux-x64`, `linux-arm64` y `darwin-x64` en 0.13.4.
+    `darwin-arm64` quedó en 0.13.2: el runner macOS ARM se canceló en CI.
   - Commit: `chore(release): navori v0.13.4`
 
 ---

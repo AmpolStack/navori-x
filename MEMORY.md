@@ -363,6 +363,10 @@ usa el TS congelado y no genera opencode/grok/antigravity).
   OpenCode y el display mapper `navx`; tag `v0.13.3-navx.4`.
 - **T5.13** (`123139d5`): el mapper ignora escapes ANSI al leer el límite de la palabra, así la
   ayuda en color también dice navx. Release 0.13.4 (tag `v0.13.4-navx.5`).
+  - Publicados `@navori-x/cli`, `@navori-x/legacy`, `linux-x64`, `linux-arm64` y `darwin-x64` en
+    0.13.4. `darwin-arm64` sigue en 0.13.2 (runner macOS ARM cancelado en CI).
+  - Verificado con el paquete instalado: `navx --help` en Windows dice `USAGE navx` y
+    `navx --version` = 0.13.4; el fix de importación OpenCode se validó con 0.13.3 en Linux.
 
 ## Invariantes
 
