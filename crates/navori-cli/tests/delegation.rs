@@ -201,7 +201,7 @@ fn without_ts_it_exits_69_and_launches_no_process() -> TestResult {
     assert!(message.contains("`render`"), "{message}");
     assert!(message.contains("NAVORI_TS_CLI="), "{message}");
     assert!(message.contains("no/dist/index.js"), "{message}");
-    assert!(message.contains("navori in PATH"), "{message}");
+    assert!(message.contains("navx in PATH"), "{message}");
 
     // A `.js` target but no `node` in PATH: the cause names the missing node.
     let js = dir.join("index.js");

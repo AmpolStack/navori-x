@@ -317,7 +317,7 @@ fn defer<E: Write>(mode: Mode, cause: &str, stderr: &mut E) -> u8 {
         return 3;
     }
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        stderr.write_all(format!("navori-rust: hook deferred: {cause}\n").as_bytes())
+        stderr.write_all(format!("navx: hook deferred: {cause}\n").as_bytes())
     }));
     1
 }

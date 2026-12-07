@@ -1120,7 +1120,7 @@ fn render_command(feature: &str, options: &LeafOptions<'_>, root: &StateRoot) ->
     let markdown = report::render_workplan(&raw)?;
     if let Err(message) = write_plan(root, feature, None, &markdown)? {
         // The TS throws uncaught here, after the checks above: only stderr reports it.
-        fail(&mut out, &format!("navori-rust: {message}"));
+        fail(&mut out, &format!("navx: {message}"));
         return Some(out);
     }
     if options.json {
@@ -1282,7 +1282,7 @@ fn update_command(feature: &str, options: &LeafOptions<'_>, root: &StateRoot) ->
     let markdown = report::render_workplan(&next)?;
     let json = format!("{}\n", next.stringify(Some(2))?);
     if let Err(message) = write_plan(root, feature, Some(&json), &markdown)? {
-        fail(&mut out, &format!("navori-rust: {message}"));
+        fail(&mut out, &format!("navx: {message}"));
         return Some(out);
     }
     if options.json {
@@ -1414,7 +1414,7 @@ fn reset_command(feature: &str, options: &LeafOptions<'_>, root: &StateRoot) -> 
         if let Err(error) = fs.append(std::path::Path::new(&log_path), text.as_bytes()) {
             fail(
                 &mut out,
-                &format!("navori-rust: cannot append {log_path}: {error}"),
+                &format!("navx: cannot append {log_path}: {error}"),
             );
             return Some(out);
         }

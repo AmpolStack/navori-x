@@ -1158,7 +1158,7 @@ mod prepared_handlers {
             if mode == Mode::Rust {
                 assert_eq!(
                     stderr,
-                    b"navori-rust: hook deferred: hook is ineligible: fixture host is not accredited\n"
+                    b"navx: hook deferred: hook is ineligible: fixture host is not accredited\n"
                 );
             } else {
                 assert!(stderr.is_empty());
@@ -2074,7 +2074,7 @@ fn un_modo_diferido_sale_3_con_stdin_intacto() -> TestResult {
                 assert_eq!(code, expected, "{dir} {modes:?} under {mode:?}");
                 assert!(stdout.is_empty());
                 let expected_stderr: &[u8] = if mode == Mode::Rust {
-                    b"navori-rust: hook deferred: hook mode is not ported\n"
+                    b"navx: hook deferred: hook mode is not ported\n"
                 } else {
                     b""
                 };

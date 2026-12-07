@@ -305,7 +305,7 @@ fn init(id: &str, cwd: &str) -> Option<Output> {
         clack
             .out
             .stderr
-            .push_str("navori-rust: cannot scaffold the preset\n");
+            .push_str("navx: cannot scaffold the preset\n");
         clack.out.code = 1;
         return Some(clack.out);
     }
@@ -330,7 +330,7 @@ fn init(id: &str, cwd: &str) -> Option<Output> {
                 clack
                     .out
                     .stderr
-                    .push_str("navori-rust: cannot write navori.config.json\n");
+                    .push_str("navx: cannot write navori.config.json\n");
                 clack.out.code = 1;
                 return Some(clack.out);
             }

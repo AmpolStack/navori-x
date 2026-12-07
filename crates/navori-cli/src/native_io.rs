@@ -22,8 +22,10 @@ impl Output {
     pub(crate) fn emit(self) -> ExitCode {
         // A closed stream is not an error of the command, as in Node without an `error` handler
         // on a pipe the reader already left.
-        let _ = std::io::stdout().lock().write_all(self.stdout.as_bytes());
-        let _ = std::io::stderr().lock().write_all(self.stderr.as_bytes());
+        let stdout = navori_core::display::navx(&self.stdout);
+        let stderr = navori_core::display::navx(&self.stderr);
+        let _ = std::io::stdout().lock().write_all(stdout.as_bytes());
+        let _ = std::io::stderr().lock().write_all(stderr.as_bytes());
         ExitCode::from(self.code)
     }
 

@@ -63,13 +63,13 @@ export function runSurface(dist, args, home) {
 }
 
 /**
- * Subcommand names from the root `--help` usage line (`USAGE navori a|b|c`).
+ * Subcommand names from the root `--help` usage line (`USAGE navx a|b|c`).
  *
  * @param {string} rootHelp
  * @returns {string[]}
  */
 export function parseSubcommands(rootHelp) {
-  const usage = /^USAGE navori (\S+)$/m.exec(rootHelp);
+  const usage = /^USAGE (?:navx|navori) (\S+)$/m.exec(rootHelp);
   if (!usage?.[1]) throw new Error("cannot read the subcommand list from the root --help");
   return usage[1].split("|");
 }

@@ -543,7 +543,7 @@ fn restore(root: &Path, options: &Leaf<'_>) -> Option<Output> {
         let parent = dest.parent()?;
         if fs.mkdir_all(parent).is_err() || fs.copy(&backup_dir.join(rel), &dest).is_err() {
             // `copyFileSync` throws uncaught after the checks: only stderr reports it.
-            clack.out.stderr = format!("navori-rust: cannot restore {rel}\n");
+            clack.out.stderr = format!("navx: cannot restore {rel}\n");
             clack.out.code = 1;
             return Some(clack.out);
         }

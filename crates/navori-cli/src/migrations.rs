@@ -365,7 +365,7 @@ fn restore(root: &Path, options: &Leaf<'_>) -> Option<Output> {
     for rel in &files {
         let dest = cwd.join(rel);
         if fs.mkdir_all(dest.parent()?).is_err() || fs.copy(&dir.join(rel), &dest).is_err() {
-            clack.out.stderr = format!("navori-rust: cannot restore {rel}\n");
+            clack.out.stderr = format!("navx: cannot restore {rel}\n");
             clack.out.code = 1;
             return Some(clack.out);
         }

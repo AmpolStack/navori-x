@@ -1350,7 +1350,7 @@ fn log_review_result(
         let text = format!("{prefix}{}\n", lines.join("\n"));
         if let Err(error) = fs.append(Path::new(&log_path), text.as_bytes()) {
             return Some(LogResult::Crash(format!(
-                "navori-rust: cannot append {log_path}: {error}"
+                "navx: cannot append {log_path}: {error}"
             )));
         }
     }

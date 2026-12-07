@@ -10,6 +10,9 @@ import {
   runToolVersionWorker,
   TOOL_VERSION_WORKER_ARG,
 } from "./lib/primitives/tool-version-notice.ts";
+import { installDisplayMapper } from "./lib/primitives/display.ts";
+
+installDisplayMapper();
 
 if (process.argv[2] === UPDATE_NOTICE_WORKER_ARG) {
   void runUpdateNoticeWorker(process.argv[3]).finally(() => {

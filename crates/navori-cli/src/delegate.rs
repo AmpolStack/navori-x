@@ -193,9 +193,9 @@ pub fn plan(locations: &Locations, subcommand: &str) -> Result<Plan, NoTs> {
         ) {
             Some(found) => chosen = Some((found.clone(), VersionSource::Probe(found))),
             None if skipped_self => {
-                tried.push("navori in PATH (only navori-rust itself, excluded)".to_owned());
+                tried.push("navx in PATH (only navx itself, excluded)".to_owned());
             }
-            None => tried.push("navori in PATH (not found)".to_owned()),
+            None => tried.push("navx in PATH (not found)".to_owned()),
         }
     }
 
@@ -232,7 +232,7 @@ fn tried_with(tried: &[String], found: &Path) -> Vec<String> {
 
 fn no_ts(subcommand: &str, cause: &str, tried: &[String]) -> NoTs {
     let mut message =
-        format!("navori-rust: cannot delegate `{subcommand}` to the TS CLI: {cause}\ntried:\n");
+        format!("navx: cannot delegate `{subcommand}` to the TS CLI: {cause}\ntried:\n");
     for (index, entry) in tried.iter().enumerate() {
         // Writing to a String cannot fail.
         let _ = writeln!(message, "  {}. {entry}", index + 1);
@@ -268,7 +268,7 @@ pub fn version_notice(plan: &Plan, own_version: &str) -> Option<String> {
     };
     (theirs != own_version).then(|| {
         format!(
-            "navori-rust: warning: delegating to TS navori {theirs} at {} (navori-rust is {own_version})",
+            "navx: warning: delegating to TS navx {theirs} at {} (navx is {own_version})",
             plan.target.display()
         )
     })
@@ -295,10 +295,7 @@ pub fn exec(plan: &Plan, args: &[OsString]) -> ExitCode {
         command.env(NATIVE_VAR, exe);
     }
     let error = command.exec();
-    eprintln!(
-        "navori-rust: cannot launch {}: {error}",
-        plan.program.display()
-    );
+    eprintln!("navx: cannot launch {}: {error}", plan.program.display());
     ExitCode::from(EXIT_NO_TS)
 }
 
@@ -332,10 +329,7 @@ pub fn run_with_stdin(args: &[OsString], subcommand: &str, stdin: &[u8]) -> Exit
     let mut child = match child {
         Ok(child) => child,
         Err(error) => {
-            eprintln!(
-                "navori-rust: cannot launch {}: {error}",
-                plan.program.display()
-            );
+            eprintln!("navx: cannot launch {}: {error}", plan.program.display());
             return ExitCode::from(EXIT_NO_TS);
         }
     };
@@ -355,10 +349,7 @@ pub fn run_with_stdin(args: &[OsString], subcommand: &str, stdin: &[u8]) -> Exit
             ExitCode::from(u8::try_from(code).unwrap_or(1))
         }
         Err(error) => {
-            eprintln!(
-                "navori-rust: cannot wait for {}: {error}",
-                plan.program.display()
-            );
+            eprintln!("navx: cannot wait for {}: {error}", plan.program.display());
             ExitCode::FAILURE
         }
     }

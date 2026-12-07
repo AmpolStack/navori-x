@@ -610,6 +610,6 @@ fn a_delegated_gate_foreign_prints_no_version_notice_but_other_commands_do() -> 
     assert_eq!(text(&foreign.stderr), "");
     let other = delegated(&world, ts.as_os_str(), &["doctor", "--json"])?;
     assert_eq!(other.status.code(), Some(7));
-    assert!(text(&other.stderr).contains("warning: delegating to TS navori 9.9.9"));
+    assert!(text(&other.stderr).contains("warning: delegating to TS navx 9.9.9"));
     Ok(())
 }

@@ -17,6 +17,11 @@ pub struct Clack {
     pub unicode: bool,
 }
 
+/// Every human string this report emits goes through the display mapper (`navori` → `navx`).
+fn map(text: String) -> String {
+    crate::display::navx(&text).into_owned()
+}
+
 impl Clack {
     /// `isUnicodeSupported()` on a non-Windows host.
     #[must_use]
@@ -37,23 +42,26 @@ impl Clack {
     /// `p.intro(message)`.
     #[must_use]
     pub fn intro(self, message: &str) -> String {
-        format!("{}  {message}\n", self.pick("\u{250c}", "T"))
+        map(format!("{}  {message}\n", self.pick("\u{250c}", "T")))
     }
 
     /// `p.outro(message)`.
     #[must_use]
     pub fn outro(self, message: &str) -> String {
-        format!(
+        map(format!(
             "{}\n{}  {message}\n\n",
             self.bar(),
             self.pick("\u{2514}", "\u{2014}")
-        )
+        ))
     }
 
     /// `p.cancel(message)`.
     #[must_use]
     pub fn cancel(self, message: &str) -> String {
-        format!("{}  {message}\n\n", self.pick("\u{2514}", "\u{2014}"))
+        map(format!(
+            "{}  {message}\n\n",
+            self.pick("\u{2514}", "\u{2014}")
+        ))
     }
 
     /// `p.log.message(message, { symbol })` with the default spacing and guide.
@@ -68,7 +76,7 @@ impl Clack {
                 format!("{lead}  {line}")
             });
         }
-        format!("{}\n", lines.join("\n"))
+        map(format!("{}\n", lines.join("\n")))
     }
 
     /// `p.log.message(message)`.

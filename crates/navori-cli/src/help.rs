@@ -38,7 +38,7 @@ pub fn root_help(version: &str) -> String {
         );
     }
     out.push_str("\nUse navori <command> --help for more information about a command.\n\n");
-    out
+    navori_core::display::navx(&out).into_owned()
 }
 
 /// How citty reads one entry of a command's `args`.
@@ -222,5 +222,5 @@ pub fn render_usage(cmd: &CommandDef, parent: Parent<'_>, paint: Paint) -> Strin
             ),
         ]);
     }
-    lines.join("\n")
+    navori_core::display::navx(&lines.join("\n")).into_owned()
 }

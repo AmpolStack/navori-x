@@ -347,6 +347,7 @@ pub(crate) fn refuse_conflicts(
             .collect();
         Clack::from_env().cancel(&format!("{detail}\n{}", list.join("\n")))
     };
+    let stdout = navori_core::display::navx(&stdout);
     let _ = std::io::stdout().write_all(stdout.as_bytes());
     Outcome::Exit(ExitCode::FAILURE)
 }
@@ -407,7 +408,8 @@ pub fn run(call: &NativeCall<'_>) -> Outcome {
         if registry_needs_refresh(&home, &cwd, config_name(&admitted.config).as_deref()) {
             return Outcome::Delegate;
         }
-        let _ = std::io::stderr().write_all(stderr.as_bytes());
+        let mapped = navori_core::display::navx(&stderr);
+        let _ = std::io::stderr().write_all(mapped.as_bytes());
         stderr.clear();
         match apply_render(&cwd, &admitted.config, &options) {
             Ok((plan, record)) => {
@@ -418,9 +420,11 @@ pub fn run(call: &NativeCall<'_>) -> Outcome {
                 // The TS printed its intro before failing; the error itself escapes citty as an
                 // uncaught exception with a stack trace, which Rust does not reproduce.
                 if !json {
-                    let _ = std::io::stdout()
-                        .write_all(Clack::from_env().intro("navori render").as_bytes());
+                    let intro = Clack::from_env().intro("navori render");
+                    let intro = navori_core::display::navx(&intro);
+                    let _ = std::io::stdout().write_all(intro.as_bytes());
                 }
+                let message = navori_core::display::navx(&message);
                 let _ = writeln!(std::io::stderr(), "{message}");
                 return Outcome::Exit(ExitCode::FAILURE);
             }
@@ -434,6 +438,8 @@ pub fn run(call: &NativeCall<'_>) -> Outcome {
     } else {
         human_report(Clack::from_env(), cwd_text, &plan)
     };
+    let stderr = navori_core::display::navx(&stderr);
+    let stdout = navori_core::display::navx(&stdout);
     let _ = std::io::stderr().write_all(stderr.as_bytes());
     let _ = std::io::stdout().write_all(stdout.as_bytes());
     Outcome::Exit(ExitCode::SUCCESS)

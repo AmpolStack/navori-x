@@ -111,11 +111,7 @@ fn child(project: &Path) -> TestResult {
     ];
     for (mode, expected, expected_stderr) in [
         (Mode::Auto, 3, String::new()),
-        (
-            Mode::Rust,
-            1,
-            format!("navori-rust: hook deferred: {CAUSE}\n"),
-        ),
+        (Mode::Rust, 1, format!("navx: hook deferred: {CAUSE}\n")),
     ] {
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();

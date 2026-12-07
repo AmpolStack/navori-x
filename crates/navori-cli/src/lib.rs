@@ -340,7 +340,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     );
     if looped {
         eprintln!(
-            "navori-rust: delegation loop: {} points back to navori-rust (pid {})",
+            "navx: delegation loop: {} points back to navx (pid {})",
             delegate::TS_CLI_VAR,
             std::process::id()
         );
@@ -358,7 +358,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let manifest = match Manifest::embedded() {
         Ok(manifest) => manifest,
         Err(error) => {
-            eprintln!("navori-rust: invalid embedded manifest: {error}");
+            eprintln!("navx: invalid embedded manifest: {error}");
             return ExitCode::FAILURE;
         }
     };
