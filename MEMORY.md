@@ -348,6 +348,10 @@ el TS congelado, que no genera opencode/grok/antigravity).
   (`NAVORI_NATIVE`), el render inicial corre nativo: opencode/grok/antigravity sí generan archivos.
   El fallback TS avisa que esos engines necesitan el binario nativo. Tests de detección, aviso,
   delegación y `NAVORI_NATIVE`; matriz de soporte en `docs/commands.md`.
+- **T5.10** (`c03c180c`, `76268751`): release 0.13.2 (`@navori-x/*@0.13.2`, tag
+  `v0.13.2-navx.3`). Verificado con el paquete publicado: en Linux `init --yes` en un repo con
+  `.opencode/` deja `engines: ["claude","opencode"]` y genera `.opencode/{agents,commands,skills}`;
+  en Windows detecta y avisa, pero no genera esos archivos (TS congelado).
 
 ## Invariantes
 

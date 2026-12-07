@@ -288,8 +288,10 @@
   - Matriz de soporte por engine en `docs/commands.md`.
   - Commit: `feat(init): detectar engines nativos y renderizar con el binario`
 
-- [ ] **T5.10 Release 0.13.2** (`pendiente`)
-  - Bump, re-render, nota 0.13.2 y publicación npm; tag `v0.13.2-navx.3`.
+- [x] **T5.10 Release 0.13.2** (`c03c180c`, `76268751`)
+  - Bump, re-render, nota 0.13.2, OG y `skills-security-quality` en 0.13.2.
+  - Publicado en npm: `@navori-x/legacy@0.13.2`, `@navori-x/cli-linux-x64@0.13.2` y
+    `@navori-x/cli@0.13.2`; tag `v0.13.2-navx.3` y GitHub Release.
   - Commit: `chore(release): navori v0.13.2`
 
 ---
