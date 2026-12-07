@@ -787,14 +787,20 @@ fn compare_sync(root: &Path, config: &str, json: bool, bulk: Option<&str>) -> Re
         return Ok(false);
     };
     let warnings: String = read.warnings.iter().map(|w| format!("{w}\n")).collect();
+    // Both sides go through the display mapper before comparing (see `compare_command`).
+    let out = navori_core::display::navx(out);
+    let stdout = navori_core::display::navx(&stdout);
     if out != stdout {
         return Err(format!(
             "stdout (json: {json}, {bulk:?}):\n--- ts ---\n{out}\n--- rust ---\n{stdout}"
         ));
     }
-    if err != format!("{warnings}{stderr}") {
+    let err = navori_core::display::navx(err);
+    let expected_text = format!("{warnings}{stderr}");
+    let expected = navori_core::display::navx(&expected_text);
+    if err != expected {
         return Err(format!(
-            "stderr:\n--- ts ---\n{err}\n--- rust ---\n{warnings}{stderr}"
+            "stderr:\n--- ts ---\n{err}\n--- rust ---\n{expected}"
         ));
     }
     Ok(true)
@@ -1161,16 +1167,21 @@ fn compare_apply(
 
 /// The first difference between two apply outcomes, if any.
 fn apply_difference(ts: &ApplyOutcome, rust: &ApplyOutcome) -> Option<String> {
-    if ts.0 != rust.0 {
+    // Both sides go through the display mapper before comparing (see `compare_command`).
+    let ts_out = navori_core::display::navx(&ts.0);
+    let rust_out = navori_core::display::navx(&rust.0);
+    if ts_out != rust_out {
         return Some(format!(
             "stdout:\n--- ts ---\n{}\n--- rust ---\n{}",
-            ts.0, rust.0
+            ts_out, rust_out
         ));
     }
-    if ts.1 != rust.1 {
+    let ts_err = navori_core::display::navx(&ts.1);
+    let rust_err = navori_core::display::navx(&rust.1);
+    if ts_err != rust_err {
         return Some(format!(
             "stderr:\n--- ts ---\n{}\n--- rust ---\n{}",
-            ts.1, rust.1
+            ts_err, rust_err
         ));
     }
     for (label, a, b) in [("repo", &ts.2, &rust.2), ("backups", &ts.3, &rust.3)] {
@@ -1212,6 +1223,10 @@ fn compare_command(root: &Path, config: &str, json: bool, force: bool) -> Result
         return Ok(false);
     };
     let out = mask_provenance(out);
+    // The display mapper intentionally renames the command in the shipped CLI; both sides are
+    // normalized so the oracle still compares every other byte.
+    let out = navori_core::display::navx(&out);
+    let stdout = navori_core::display::navx(&stdout);
     if out != stdout {
         let at = out
             .bytes()
@@ -1222,6 +1237,8 @@ fn compare_command(root: &Path, config: &str, json: bool, force: bool) -> Result
             "stdout (json: {json}) differs at byte {at}\n--- ts ---\n{out}\n--- rust ---\n{stdout}"
         ));
     }
+    let err = navori_core::display::navx(err);
+    let stderr = navori_core::display::navx(&stderr);
     if err != stderr {
         return Err(format!(
             "stderr:\n--- ts ---\n{err}\n--- rust ---\n{stderr}"

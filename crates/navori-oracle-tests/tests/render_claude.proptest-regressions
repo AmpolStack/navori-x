@@ -1,0 +1,12 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1d00ea5402e8a171e56e7d4e303ed4de95c7791911cb5d2232260298e113900a # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: None, edits: [] }, same_config = false, extras = Extras { gitignore_mode: None, user_gitignore: 0, prettier: false, user_prettierignore: false, orphans: false }, canonical = false, json = false, force = false
+cc c98b60bb4d9c0d7289ccaf4da18db32df0eb26677c577727ebe2fed378e30976 # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: None, edits: [] }, same_config = false, extras = Extras { gitignore_mode: None, user_gitignore: 0, prettier: false, user_prettierignore: false, orphans: false }, force = false
+cc 7ddd2f224606d8060d5c92604d6070f2365bcce6ee95a5e37f1b9da7161d9607 # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: None, edits: [] }, json = false, bulk = None, files = false
+cc ed675b135f047a5051da8d4e962f3909664eb6274608a5887033d88a1fa3d8d0 # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: None, edits: [] }, same_config = false, json = false, bulk = None
+cc 3381b77936debe5bb91fe095686f38d9d450b57e6544ed7ae18978fbaf87e47f # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: Some("999.0.0"), edits: [] }, json = true, bulk = None, files = false
+cc 331b313b3084e9eb3b565199cd72b54595b596e0be93f7b5dfb2f3ba4abc4dd6 # shrinks to config = "{\"name\":\"demo\",\"preset\":\"custom\",\"engines\":[\"claude\"]}", recipe = Recipe { baseline: None, restamp: None, edits: [(0, 5)] }, same_config = true, extras = Extras { gitignore_mode: None, user_gitignore: 0, prettier: false, user_prettierignore: false, orphans: false }, canonical = false, json = true, force = false
