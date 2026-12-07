@@ -290,9 +290,17 @@
 
 - [x] **T5.10 Release 0.13.2** (`c03c180c`, `76268751`)
   - Bump, re-render, nota 0.13.2, OG y `skills-security-quality` en 0.13.2.
-  - Publicado en npm: `@navori-x/legacy@0.13.2`, `@navori-x/cli-linux-x64@0.13.2` y
+  - Publicado en npm: `@navori-x/legacy@0.13.2`, las cuatro plataformas
+    (`@navori-x/cli-{darwin-arm64,darwin-x64,linux-arm64,linux-x64}@0.13.2`) y
     `@navori-x/cli@0.13.2`; tag `v0.13.2-navx.3` y GitHub Release.
+  - Los binarios darwin/arm64 salen del workflow `rust-release.yml` (run 47811356423); los probes
+    de las cuatro plataformas pasaron.
   - Commit: `chore(release): navori v0.13.2`
+
+- [x] **T5.11 Guía de repositorios fuente** (`2669b004`)
+  - `docs/source-repositories.md`: estructura neutral y por proveedor, mapeo por target, ejemplo de
+    `groups`, verificación local y límites.
+  - Commit: `docs: guia de repositorios de skills, agentes y comandos`
 
 ---
 

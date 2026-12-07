@@ -8,8 +8,8 @@
 - **Binario:** `navx` · **Paquete:** `@navori-x/cli`
 - **Plan vigente:** `PLAN.md` · **Delta del fork:** `FORK.md`
 - **Remoto:** `origin` = `https://github.com/AmpolStack/navori-x` (público), rama `feat/navx`.
-- **Release:** `v0.13.2-navx.3` (prerelease); npm `0.13.2` para `@navori-x/cli`,
-  `@navori-x/cli-linux-x64` y `@navori-x/legacy`.
+- **Release:** `v0.13.2-navx.3` (prerelease); npm `0.13.2` para `@navori-x/cli`, sus cuatro
+  plataformas (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`) y `@navori-x/legacy`.
 
 ## Decisiones
 
@@ -175,10 +175,11 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Release `0.13.2` publicada: init detecta OpenCode/Grok/Pi/Antigravity y renderiza con el binario
-nativo. Queda para "el resto": registrar los hooks importados en cada engine (hoy se copian, no se
-registran), soportar MCP en Codex/OpenCode/Pi y compilar el binario nativo para Windows (hoy usa
-el TS congelado, que no genera opencode/grok/antigravity).
+Release `0.13.2` publicada con los cuatro binarios nativos. Queda para "el resto": registrar los
+hooks importados en cada engine (hoy se copian, no se registran), soportar MCP en Codex/OpenCode/Pi
+y portar/empaquetar el binario nativo para Windows (`cargo check --target
+x86_64-pc-windows-gnu` falla con 83 errores en `navori-core`; hoy Windows usa el TS congelado y no
+genera opencode/grok/antigravity).
 
 ## OpenCode (Fase 1)
 
@@ -351,7 +352,13 @@ el TS congelado, que no genera opencode/grok/antigravity).
 - **T5.10** (`c03c180c`, `76268751`): release 0.13.2 (`@navori-x/*@0.13.2`, tag
   `v0.13.2-navx.3`). Verificado con el paquete publicado: en Linux `init --yes` en un repo con
   `.opencode/` deja `engines: ["claude","opencode"]` y genera `.opencode/{agents,commands,skills}`;
-  en Windows detecta y avisa, pero no genera esos archivos (TS congelado).
+  en Windows detecta y avisa, pero no genera esos archivos (TS congelado). Los binarios
+  `darwin-arm64`, `darwin-x64`, `linux-arm64` y `linux-x64` se construyeron y probaron en
+  `rust-release.yml` (run 47811356423).
+- **T5.11** (`2669b004`): `docs/source-repositories.md` documenta cómo estructurar un repo fuente
+  (neutral y por proveedor) para `add source`: roots exactos de skills/agentes/comandos/hooks/MCP,
+  mapeo por target, ejemplo de `groups`, verificación local y límites. Enlazada desde README,
+  `docs/commands.md` y `docs/navx-guide.md`.
 
 ## Invariantes
 
