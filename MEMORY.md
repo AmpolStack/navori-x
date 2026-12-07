@@ -175,11 +175,11 @@ Validado sobre `feat/navx` en `d2054617`.
 
 ## Siguiente tarea
 
-Release `0.13.2` publicada con los cuatro binarios nativos. Queda para "el resto": registrar los
-hooks importados en cada engine (hoy se copian, no se registran), soportar MCP en Codex/OpenCode/Pi
-y portar/empaquetar el binario nativo para Windows (`cargo check --target
-x86_64-pc-windows-gnu` falla con 83 errores en `navori-core`; hoy Windows usa el TS congelado y no
-genera opencode/grok/antigravity).
+Release `0.13.3` publicada con los cuatro binarios nativos y el display mapper `navx`. Queda para
+"el resto": registrar los hooks importados en cada engine (hoy se copian, no se registran),
+soportar MCP en Codex/OpenCode/Pi y portar/empaquetar el binario nativo para Windows
+(`cargo check --target x86_64-pc-windows-gnu` falla con 83 errores en `navori-core`; hoy Windows
+usa el TS congelado y no genera opencode/grok/antigravity).
 
 ## OpenCode (Fase 1)
 

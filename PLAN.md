@@ -302,9 +302,9 @@
     `groups`, verificación local y límites.
   - Commit: `docs: guia de repositorios de skills, agentes y comandos`
 
-- [ ] **T5.12 Release 0.13.3** (`pendiente`)
-  - Fix del mapeo OpenCode, display mapper `navx` y nota 0.13.3; publicar los cuatro binarios.
-  - Tag `v0.13.3-navx.4`.
+- [x] **T5.12 Release 0.13.3** (`3c10785c`, `8c41b633`, `c0bead98`)
+  - Fix del mapeo OpenCode, display mapper `navx` y nota 0.13.3; cuatro binarios publicados.
+  - Tag `v0.13.3-navx.4`; CI `rust-release.yml` run 47870003278.
   - Commit: `chore(release): navori v0.13.3`
 
 ---
